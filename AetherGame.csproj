@@ -63,6 +63,7 @@
     <Compile Include="Assets\AetherGame\TerrainArt.cs" />
     <Compile Include="Assets\AetherGame\SliceUI.cs" />
     <Compile Include="Assets\AetherGame\MinionArt.cs" />
+    <Compile Include="Assets\AetherGame\MonsterArt.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\AetherGame\AetherGame.asmdef" />

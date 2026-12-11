@@ -97,6 +97,17 @@ namespace AetherGame
                     return minion;
                 }
             }
+            if (e.type == "MONSTER" || e.type == "BOSS") {
+                // Stage-B3 shared meshes; sphere fallback below when missing.
+                var beast = MonsterArt.TrySpawn(e.type, e.radius);
+                if (beast != null) {
+                    beast.name = e.type + ":" + e.id;
+                    var bstart = new Vector3(e.pos != null ? e.pos.x : 0f, 0f, e.pos != null ? e.pos.y : 0f);
+                    beast.transform.position = bstart;
+                    _serverPos[e.id] = bstart;
+                    return beast;
+                }
+            }
             if (e.type == "TOWER" || e.type == "NEXUS" || e.type == "INHIBITOR") {
                 // Stage-B2 shared meshes; primitive fallback below when missing.
                 var structure = StructureArt.TrySpawn(e.type, e.team);

@@ -1,0 +1,19 @@
+newmtl hide
+Kd 0.2500 0.3800 0.0700
+Ns 10.0000
+illum 2
+
+newmtl dark
+Kd 0.1000 0.1800 0.0200
+Ns 10.0000
+illum 2
+
+newmtl bone
+Kd 0.8000 0.7500 0.6400
+Ns 10.0000
+illum 2
+
+newmtl glow
+Kd 1.0000 0.3500 0.1000
+Ns 10.0000
+illum 2
