@@ -85,6 +85,36 @@ namespace AetherGame.Tests.PlayMode
             UnityEngine.Object.DestroyImmediate(rock);
         }
 
+        // Stage B1: shared minion meshes import, spawn and tint per-team.
+        [UnityTest]
+        public IEnumerator StageB_MinionArtLoads()
+        {
+            var melee = MinionArt.TrySpawn("MELEE", "BLUE");
+            var ranged = MinionArt.TrySpawn("RANGED", "RED");
+            Assert.IsNotNull(melee, "melee spawns");
+            Assert.IsNotNull(ranged, "ranged spawns");
+            var meleeMesh = melee.GetComponentInChildren<MeshFilter>().sharedMesh;
+            Assert.AreEqual(4, meleeMesh.subMeshCount, "melee material slots");
+            var trim = FindTrim(melee);
+            Assert.IsNotNull(trim, "melee trim found");
+            Assert.AreEqual(new Color(0.23f, 0.51f, 0.96f), trim.color, "blue trim");
+            var trimR = FindTrim(ranged);
+            Assert.IsNotNull(trimR, "ranged trim found");
+            Assert.AreEqual(new Color(0.94f, 0.27f, 0.27f), trimR.color, "red trim");
+            yield return null;
+            UnityEngine.Object.DestroyImmediate(melee);
+            UnityEngine.Object.DestroyImmediate(ranged);
+        }
+
+        private static Material FindTrim(GameObject go)
+        {
+            var rend = go.GetComponentInChildren<MeshRenderer>();
+            foreach (var m in rend.materials) {
+                if (m != null && m.name.StartsWith("trim")) return m;
+            }
+            return null;
+        }
+
         [UnityTest]
         public IEnumerator Slice_LiveMatch_TwoPlayers()
         {
