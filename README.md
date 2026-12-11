@@ -45,8 +45,8 @@ oba widzą ten sam stan gry.
    +------------------+            +------------------+
    | Klient Unity 6.7 |            | Klient web       |
    | C#, Built-in RP  |            | React + R3F      |
-   | gałąź unity-     |            | gałąź master     |
-   | client           |            | (to repo)        |
+   | ./Assets ...     |            | ./App.tsx ...    |
+   | (to repo, main)  |            | (to repo, main)  |
    +------------------+            +------------------+
               |                              |
               +--- kontrakty: contracts/v1 --+
@@ -76,8 +76,10 @@ Natywny klient na silniku Unity 6.7 (Built-in RP — bez migracji do URP).
 Żywy vertical slice: połączenie z backendem, lobby, draft 2 graczy,
 mecz z ruchem/atakiem/Q/W/E/R, wygrana i przegrana.
 
-- Wejście: scena `Assets/Scenes/Slice.unity` (repozytorium na gałęzi
-  `unity-client`, zob. [repo Nexus-Blitz-3D-Moba](https://github.com/Ewelkaka/Nexus-Blitz-3D-Moba)).
+- Wejście: scena `Assets/Scenes/Slice.unity` w tym repo.
+  Szczegóły klienta: [UNITY_CLIENT_README.md](docs/UNITY_CLIENT_README.md)
+  (wersja przeniesiona 1:1 z gałęzi `unity-client`).
+  Repo: [Nexus-Blitz-3D-Moba](https://github.com/Ewelkaka/Nexus-Blitz-3D-Moba).
 - Transport: własny klient Engine.IO v4 + Socket.IO w C# (bez
   zewnętrznych paczek sieciowych), DTO przez JsonUtility.
 - Bohater: model Valkyrie (RFA) przez Playables API, 6 stanów animacji.
@@ -162,13 +164,14 @@ Jeden serwer autorytatywny dla obu klientów (`server.ts`, port 3000).
 
 ## Struktura repozytorium
 
-Gałęzie (układ zatwierdzony, nie scalać):
+Gałęzie:
 
-- `main` — oryginalna gałąź (nietknięta).
-- `master` — ten projekt: klient web + backend + kontrakty + docs.
-- `unity-client` — natywny klient Unity.
+- `main` — kompletny projekt (ta gałąź): web + backend + Unity.
+- `master` — linia web+backend (zachowana, nie ruszana po scaleniu).
+- `unity-client` — linia klienta Unity (zachowana).
+- Historia `main` sprzed scalenia: tag `premerge-main`.
 
-Katalogi gałęzi `master`:
+Katalogi gałęzi `main` (web+backend jak w `master`, plus Unity):
 
 ```text
 App.tsx, GameCanvas.tsx, HUD.tsx, ...  # klient web (React + R3F)
@@ -182,6 +185,9 @@ unity/           # eksporter SparkExport.cs (Asset Workshop)
 public/          # modele GLB, audio, importowane assety Spark
 docs/            # architektura, audyty, plany, raporty etapów
 components/ data/ dist/ node_modules/
+Assets/          # klient Unity (AetherNet, AetherGame, RFA, sceny, testy)
+Packages/ ProjectSettings/  # projekt Unity 6000.7 (Built-in RP)
+src/             # legacy scaffold sprzed scalenia (martwy, zachowany)
 ```
 
 ## Instalacja i uruchomienie
@@ -192,7 +198,7 @@ Editor 6000.7.0f1.
 ```sh
 git clone https://github.com/Ewelkaka/Nexus-Blitz-3D-Moba.git
 cd Nexus-Blitz-3D-Moba
-git checkout master
+git checkout main
 npm install
 ```
 
@@ -210,15 +216,15 @@ npm test         # 23 suity regresji
 npm run build    # produkcyjny build Vite (dist/)
 ```
 
-Klient Unity (gałąź `unity-client`, osobny checkout):
+Klient Unity (ten sam checkout, ten sam folder):
 
-1. Otwórz folder w Unity Hub (Editor 6000.7.0f1).
-2. Wystartuj backend (`npm run dev` w `master`).
+1. Otwórz folder repo w Unity Hub (Editor 6000.7.0f1).
+2. Wystartuj backend (`npm run dev`).
 3. Otwórz `Assets/Scenes/Slice.unity`, Play → Connect.
 4. Drugi gracz dołącza z przeglądarki kodem lobby.
 
-Szczegóły: README na gałęzi `unity-client`, testy: `unity test
---mode EditMode|PlayMode <projekt>` (Unity CLI 1.3).
+Szczegóły: [UNITY_CLIENT_README.md](docs/UNITY_CLIENT_README.md),
+testy: `unity test --mode EditMode|PlayMode <projekt>` (Unity CLI 1.3).
 
 ## Testy i walidacja
 
@@ -282,8 +288,8 @@ Kolejność z [PHASE_4_ROADMAP.md](docs/PHASE_4_ROADMAP.md)
 
 Projekt rozwijany iteracyjnie z właścicielką. Zasady:
 
-- Pracuj na właściwej gałęzi (`master` = web+backend,
-  `unity-client` = Unity); nie ruszaj `main`.
+- Pracuj na `main` (kompletny projekt); `master` i `unity-client`
+  to zachowane linie historyczne (tagi `premerge-*`).
 - Nie scalaj gałęzi, nie zmieniaj historii, nie force-pushuj.
 - Każdą zmianę reguł gry kryj złotym wektorem (obie platformy).
 - Nowe assety tylko przez walidator (`validated`), z paragonem licencji.
