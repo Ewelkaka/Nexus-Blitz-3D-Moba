@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Entity, EntityType, MinionType, TerrainType, HEROES, HeroClass, Team } from './game/types';
@@ -7,7 +7,9 @@ import {
   B, S, CY, KN, TO, OC, DM,
 } from './Materials';
 import { CharacterRig } from './CharacterRig';
+import { useGLTF } from '@react-three/drei';
 import { heroSkinById } from './game/heroData';
+import { isSparkEnabled, loadSparkManifest, sparkModelFor } from './game/sparkAssets';
 
 // GLB-driven units (Quaternius CC0 rigs) + procedural small beasts.
 // Visual scale matches the previous tuning; hitboxes stay engine-side.
@@ -71,8 +73,8 @@ export const MinionModel: React.FC<{ entity: Entity; mode?: 'live' | 'death' }> 
   const melee = entity.minionType !== MinionType.RANGED;
   const url = melee ? '/models/melee.glb' : '/models/ranged.glb';
   const clips = melee
-    ? { idle: ['Idle_Sword', 'Idle'], walk: ['Walk'], attack: ['Sword_Slash'], death: ['Death'] }
-    : { idle: ['Attacking_Idle', 'Idle'], walk: ['Walk'], attack: ['Dagger_Attack', 'Dagger_Attack2'], death: ['Death'] };
+    ? { idle: ['Idle_Sword', 'Idle'], walk: ['Walk'], attack: ['Sword_Slash'], death: ['Death'], hit: ['HitRecieve', 'HitRecieve_2'] }
+    : { idle: ['Attacking_Idle', 'Idle'], walk: ['Walk'], attack: ['Dagger_Attack', 'Dagger_Attack2'], death: ['Death'], hit: ['RecieveHit', 'RecieveHit_Attacking'] };
   const h = melee ? 66 : 60;
   const ring: [number, number] = melee ? [16, 22] : [14, 20];
   return (
@@ -82,7 +84,7 @@ export const MinionModel: React.FC<{ entity: Entity; mode?: 'live' | 'death' }> 
         url={url} entity={entity} height={h} team={entity.team} clips={clips} mode={mode}
         attackTimeScale={1.3}
         grafts={melee ? [
-          { bone: 'LowerArmL', geo: mmShield(pal), material: vcolMatte(), position: MM_SHIELD_POS, rotation: MM_SHIELD_ROT, designHeight: 66 },
+          { bone: 'LowerArm.L', geo: mmShield(pal), material: vcolMatte(), position: MM_SHIELD_POS, rotation: MM_SHIELD_ROT, designHeight: 66 },
           { bone: 'Head', geo: mmHoodTrim(pal), material: vcolMetal(), position: [-0.003, 2.294, -0.165], rotation: [-0.072, 0.005, 0.001], designHeight: 66 },
         ] : [
           { bone: 'Torso', geo: rgCloak(pal), material: capeMat(), rotation: [-0.191, 0, 0], designHeight: 60 },
@@ -248,38 +250,39 @@ function vkDiademGlow(pal: { light: string }): THREE.BufferGeometry {
 
 // Valkyrie: animated heroine rig + full armor graft set (longsword, forearm
 // shield, cuirass, pauldrons, bracers, greaves, diadem) and team identity.
-export const ValkyrieModel: React.FC<{ entity: Entity; color: string; skinTint?: [number, number, number] | null }> = ({ entity, skinTint = null }) => {
+export const ValkyrieModel: React.FC<{ entity: Entity; color: string; skinTint?: [number, number, number] | null; getCelebrate?: () => boolean; url?: string }> = ({ entity, skinTint = null, getCelebrate, url = '/models/valkyrie.glb' }) => {
   const pal = teamPalette(entity.team);
   return (
     <group>
       <mesh geometry={G.ring(32, 42)} material={ringMat(pal.main)} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.8, 0]} />
       <CharacterRig
-        url="/models/valkyrie.glb"
+        url={url}
         entity={entity}
         height={120}
         team={entity.team}
         skinTint={skinTint}
-        clips={{ idle: ['Idle_Sword', 'Idle'], walk: ['Walk'], attack: ['Sword_Slash'], death: ['Death'], cast: ['Interact'] }}
+        clips={{ idle: ['Idle_Sword', 'Idle'], walk: ['Walk'], run: ['Run'], attack: ['Sword_Slash'], death: ['Death'], cast: ['Interact'], hit: ['HitRecieve', 'HitRecieve_2'], roll: ['Roll'], victory: ['Wave'] }}
         attackTimeScale={1.2}
+        getCelebrate={getCelebrate}
         grafts={[
-          { bone: 'WristR', geo: VK_SWORD, material: vcolMetal(), rotation: [0, 0, Math.PI], designHeight: 74, extraScale: 1.25 },
-          { bone: 'WristR', geo: vkSwordGem(pal), material: vcolGlow(), rotation: [0, 0, Math.PI], designHeight: 74, extraScale: 1.25 },
-          { bone: 'LowerArmL', geo: vkShieldMatte(pal), material: vcolMatte(), position: [1.975, 9.254, 8.944], rotation: [-0.775, 1.530, -2.472], designHeight: 120 },
-          { bone: 'LowerArmL', geo: VK_SHIELD_METAL, material: vcolMetal(), position: [1.975, 9.254, 8.944], rotation: [-0.775, 1.530, -2.472], designHeight: 120 },
-          { bone: 'LowerArmL', geo: vkShieldGlow(pal), material: vcolGlow(), position: [1.975, 9.254, 8.944], rotation: [-0.775, 1.530, -2.472], designHeight: 120 },
+          { bone: 'Wrist.R', geo: VK_SWORD, material: vcolMetal(), rotation: [0, 0, Math.PI], designHeight: 74, extraScale: 1.25 },
+          { bone: 'Wrist.R', geo: vkSwordGem(pal), material: vcolGlow(), rotation: [0, 0, Math.PI], designHeight: 74, extraScale: 1.25 },
+          { bone: 'LowerArm.L', geo: vkShieldMatte(pal), material: vcolMatte(), position: [1.975, 9.254, 8.944], rotation: [-0.775, 1.530, -2.472], designHeight: 120 },
+          { bone: 'LowerArm.L', geo: VK_SHIELD_METAL, material: vcolMetal(), position: [1.975, 9.254, 8.944], rotation: [-0.775, 1.530, -2.472], designHeight: 120 },
+          { bone: 'LowerArm.L', geo: vkShieldGlow(pal), material: vcolGlow(), position: [1.975, 9.254, 8.944], rotation: [-0.775, 1.530, -2.472], designHeight: 120 },
           { bone: 'Chest', geo: VK_CUIRASS_METAL, material: vcolMetal(), rotation: [-0.140, 0.005, 0.002], designHeight: 120 },
           { bone: 'Chest', geo: vkCuirassMatte(pal), material: vcolMatte(), rotation: [-0.140, 0.005, 0.002], designHeight: 120 },
           { bone: 'Chest', geo: vkCuirassGlow(pal), material: vcolGlow(), rotation: [-0.140, 0.005, 0.002], designHeight: 120 },
-          { bone: 'ShoulderL', geo: vkPauldron(pal), material: vcolMetal(), position: [-1.294, 1.305, 1.695], rotation: [-0.011, 0.922, 1.030], designHeight: 120 },
-          { bone: 'ShoulderR', geo: vkPauldron(pal), material: vcolMetal(), position: [1.292, 1.312, 1.691], rotation: [0.002, -0.918, -1.016], designHeight: 120 },
-          { bone: 'LowerArmL', geo: vkBracerL(pal), material: vcolMetal(), position: [0.029, 7.745, -0.014], rotation: [-0.775, 1.530, -2.472], designHeight: 120 },
-          { bone: 'LowerArmR', geo: vkBracerR(pal), material: vcolMetal(), position: [-0.033, 7.755, 0.000], rotation: [-0.914, -1.047, 2.250], designHeight: 120 },
-          { bone: 'LowerLegL', geo: VK_GREAVE_L, material: vcolMetal(), position: [-0.054, 7.982, 0.028], rotation: [2.703, -0.930, -0.185], designHeight: 120 },
-          { bone: 'LowerLegR', geo: VK_GREAVE_R, material: vcolMetal(), position: [0.007, 8.018, 0.056], rotation: [3.086, -0.131, -0.032], designHeight: 120 },
+          { bone: 'Shoulder.L', geo: vkPauldron(pal), material: vcolMetal(), position: [-1.294, 1.305, 1.695], rotation: [-0.011, 0.922, 1.030], designHeight: 120 },
+          { bone: 'Shoulder.R', geo: vkPauldron(pal), material: vcolMetal(), position: [1.292, 1.312, 1.691], rotation: [0.002, -0.918, -1.016], designHeight: 120 },
+          { bone: 'LowerArm.L', geo: vkBracerL(pal), material: vcolMetal(), position: [0.029, 7.745, -0.014], rotation: [-0.775, 1.530, -2.472], designHeight: 120 },
+          { bone: 'LowerArm.R', geo: vkBracerR(pal), material: vcolMetal(), position: [-0.033, 7.755, 0.000], rotation: [-0.914, -1.047, 2.250], designHeight: 120 },
+          { bone: 'LowerLeg.L', geo: VK_GREAVE_L, material: vcolMetal(), position: [-0.054, 7.982, 0.028], rotation: [2.703, -0.930, -0.185], designHeight: 120 },
+          { bone: 'LowerLeg.R', geo: VK_GREAVE_R, material: vcolMetal(), position: [0.007, 8.018, 0.056], rotation: [3.086, -0.131, -0.032], designHeight: 120 },
           { bone: 'Head', geo: VK_DIADEM_METAL, material: vcolMetal(), rotation: [-0.072, 0.005, 0.001], designHeight: 120 },
           { bone: 'Head', geo: vkDiademGlow(pal), material: vcolGlow(), rotation: [-0.072, 0.005, 0.001], designHeight: 120 },
-          { bone: 'WristR', geo: VK_GAUNTLET_R, material: vcolMetal(), rotation: [-0.774, -1.112, 2.428], designHeight: 120 },
-          { bone: 'WristL', geo: VK_GAUNTLET_L, material: vcolMetal(), rotation: [0.388, 1.526, 2.629], designHeight: 120 },
+          { bone: 'Wrist.R', geo: VK_GAUNTLET_R, material: vcolMetal(), rotation: [-0.774, -1.112, 2.428], designHeight: 120 },
+          { bone: 'Wrist.L', geo: VK_GAUNTLET_L, material: vcolMetal(), rotation: [0.388, 1.526, 2.629], designHeight: 120 },
         ]}
       />
     </group>
@@ -306,10 +309,40 @@ function applyTint(hex: string, tint: [number, number, number] | null): string {
 // (WYSIWYG: the select screen shows exactly the in-match model).
 // Valkyrie uses the GLB rig; heroes without a GLB file yet use the same
 // class-based procedural body as the live game.
-export const ChampionModel: React.FC<{ entity: Entity }> = ({ entity }) => {
+// One manifest fetch per session (module-cached); default null = shipped model.
+function useSparkModel(heroId: string | undefined): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isSparkEnabled()) return;
+    let alive = true;
+    loadSparkManifest().then((m) => {
+      const resolved = sparkModelFor(heroId, m);
+      // Warm the GLB cache before the swap so the model switch suspends
+      // as briefly as possible (Suspense fallback stays a safety net).
+      if (resolved) useGLTF.preload(resolved);
+      if (alive) setUrl(resolved);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [heroId]);
+  return url;
+}
+
+export const ChampionModel: React.FC<{ entity: Entity; getCelebrate?: () => boolean }> = ({ entity, getCelebrate }) => {
   const skin = heroSkinById(entity.heroId ?? '', entity.skinId);
+  const sparkUrl = useSparkModel(entity.heroId);
   if (isValkyrie(entity)) {
-    return <ValkyrieModel entity={entity} color={championBaseColor(entity)} skinTint={skin.tint} />;
+    // Spark override only when validated + opted in; otherwise shipped model.
+    return (
+      <ValkyrieModel
+        entity={entity}
+        color={championBaseColor(entity)}
+        skinTint={skin.tint}
+        getCelebrate={getCelebrate}
+        url={sparkUrl ?? '/models/valkyrie.glb'}
+      />
+    );
   }
   const hero = entity.heroId ? HEROES.find((h) => h.id === entity.heroId) : null;
   const color = applyTint(championBaseColor(entity), skin.tint);

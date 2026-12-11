@@ -276,7 +276,7 @@ export const HUD: React.FC<HUDProps> = ({ engine, player, onAbility, onUpgradeAb
         </div>
       )}
 
-      <div className="absolute bottom-0 left-0 right-0 px-2 pb-3 sm:p-6 flex justify-center items-end gap-2 sm:gap-4 xl:gap-8">
+      <div className="absolute bottom-0 left-0 right-0 px-2 pb-3 sm:p-6 flex justify-center items-end gap-2 sm:gap-4 xl:gap-8 scale-[.82] sm:scale-100 origin-bottom">
       {/* Champion + Stats Panel */}
       <div className="bg-slate-900/90 border border-slate-700/80 p-3 sm:p-4 rounded-xl pointer-events-auto backdrop-blur-sm shadow-xl w-60 sm:w-72 origin-bottom scale-90 sm:scale-95 xl:scale-100">
         <div className="flex gap-3">

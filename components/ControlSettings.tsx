@@ -4,6 +4,7 @@ import {
   controls, updateControls, resetControls, keyConflict,
   ControlSettings as Settings, ControlScheme, CameraMode, DEFAULT_CONTROLS,
 } from '../game/controlSettings';
+import { isSparkEnabled, setSparkEnabled } from '../game/sparkAssets';
 
 function KeyCapture({ value, onPick, conflict }: { value: string; onPick: (k: string) => void; conflict: string | null }) {
   const [capturing, setCapturing] = useState(false);
@@ -163,6 +164,21 @@ export const ControlSettings: React.FC<{ onClose: () => void }> = ({ onClose }) 
               type="checkbox"
               checked={controls.clickMove}
               onChange={(e) => update({ clickMove: e.target.checked })}
+              className="w-4 h-4 accent-violet-500"
+            />
+          </label>
+          <label
+            className="flex items-center justify-between text-xs text-slate-300 cursor-pointer"
+            title="Use validated Unity Spark models instead of shipped ones (off by default)"
+          >
+            <span>Unity Spark models (validated only)</span>
+            <input
+              type="checkbox"
+              checked={isSparkEnabled()}
+              onChange={(e) => {
+                setSparkEnabled(e.target.checked);
+                refresh();
+              }}
               className="w-4 h-4 accent-violet-500"
             />
           </label>

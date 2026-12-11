@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aether-rift.local/contracts/v1/hero.schema.json",
+  "title": "Hero",
+  "description": "Mirrors game/types.ts Hero + HeroClass. v1.",
+  "type": "object",
+  "required": ["id", "name", "class", "description", "role", "icon", "color", "stats"],
+  "properties": {
+    "id": { "type": "string" },
+    "name": { "type": "string" },
+    "class": { "type": "string", "enum": ["Warrior", "Mage", "Assassin", "Tank", "Ranger"] },
+    "description": { "type": "string" },
+    "role": { "type": "string" },
+    "icon": { "type": "string" },
+    "color": { "type": "string" },
+    "stats": {
+      "type": "object",
+      "required": ["health", "mana", "speed", "attackRange", "attackDamage", "attackSpeed", "resistance"],
+      "properties": {
+        "health": { "type": "number", "minimum": 1 },
+        "mana": { "type": "number", "minimum": 0 },
+        "speed": { "type": "number", "minimum": 0 },
+        "attackRange": { "type": "number", "minimum": 0 },
+        "attackDamage": { "type": "number", "minimum": 0 },
+        "attackSpeed": { "type": "number", "minimum": 0 },
+        "resistance": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}

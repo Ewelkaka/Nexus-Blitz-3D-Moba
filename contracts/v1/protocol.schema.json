@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aether-rift.local/contracts/v1/protocol.schema.json",
+  "title": "ProtocolV1",
+  "description": "Socket.IO v1 envelopes: handshake + game input + snapshot keys. v1.",
+  "type": "object",
+  "required": ["hello", "welcome", "incompatible", "rejoin", "rejoinOk", "rejoinFailed", "gameInput", "snapshot"],
+  "properties": {
+    "hello": {
+      "type": "object",
+      "required": ["protocol", "client", "build"],
+      "properties": {
+        "protocol": { "type": "number", "minimum": 1 },
+        "client": { "type": "string", "enum": ["unity", "web"] },
+        "build": { "type": "string" }
+      }
+    },
+    "welcome": {
+      "type": "object",
+      "required": ["protocol"],
+      "properties": { "protocol": { "type": "number", "minimum": 1 } }
+    },
+    "incompatible": {
+      "type": "object",
+      "required": ["minProtocol"],
+      "properties": { "minProtocol": { "type": "number", "minimum": 1 } }
+    },
+    "rejoin": {
+      "type": "object",
+      "required": ["token", "matchId"],
+      "properties": {
+        "token": { "type": "string" },
+        "matchId": { "type": "string" }
+      }
+    },
+    "rejoinOk": {
+      "type": "object",
+      "required": ["lobbyId"],
+      "properties": { "lobbyId": { "type": "string" } }
+    },
+    "rejoinFailed": {
+      "type": "object",
+      "required": ["reason"],
+      "properties": { "reason": { "type": "string" } }
+    },
+    "gameInput": {
+      "type": "object",
+      "required": ["type", "data"],
+      "properties": {
+        "type": { "type": "string", "enum": ["MOVE", "ATTACK_MOVE", "STOP", "ABILITY", "UPGRADE_ABILITY", "USE_ITEM", "DODGE", "WARD"] },
+        "data": { "type": "object" }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "required": ["entities", "projectiles", "gameState"],
+      "properties": {
+        "entities": { "type": "array" },
+        "projectiles": { "type": "array" },
+        "gameState": { "type": "string" }
+      }
+    }
+  }
+}

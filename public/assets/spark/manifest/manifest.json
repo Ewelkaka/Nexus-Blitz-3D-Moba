@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "updatedAt": null,
+  "assets": [
+    {
+      "id": "valkyrie-v2",
+      "name": "valkyrie-v2",
+      "category": "characters",
+      "path": "assets/spark/imported/valkyrie-v2.glb",
+      "format": "glb",
+      "bytes": 15618116,
+      "materials": 5,
+      "skeleton": {
+        "joints": 108
+      },
+      "animations": [
+        "Idle_Sword",
+        "Walk",
+        "Run",
+        "Attack_Sword_Slash",
+        "Death",
+        "HitRecieve",
+        "Victory_Wave"
+      ],
+      "textures": 18,
+      "status": "validated",
+      "issues": [],
+      "rigCompat": {
+        "mountBonesOk": true,
+        "missingBones": [],
+        "missingClips": [],
+        "minCombatOk": true
+      },
+      "importedAt": "2026-12-11T13:39:00.316Z"
+    }
+  ]
+}

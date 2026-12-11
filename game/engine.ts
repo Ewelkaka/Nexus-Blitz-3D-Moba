@@ -1457,6 +1457,7 @@ export class GameEngine {
           entity.pos = { x: entity.team === Team.BLUE ? 200 : GAME_CONFIG.MAP_WIDTH - 200, y: GAME_CONFIG.MAP_HEIGHT / 2 };
           entity.animationState = AnimationState.IDLE;
           entity.deathTime = undefined;
+          this.emit('respawn', { entityId: entity.id, position: { ...entity.pos } });
           this.playSound('respawn', 0.8);
         }
       }
@@ -1490,7 +1491,13 @@ export class GameEngine {
             const found = this.acquireAttackMoveTarget(entity);
             if (found) entity.target = found.id;
           }
-          // Attack Logic
+          // Attack Logic (stale targets are dropped, never attacked)
+          if (entity.target) {
+            const targetEntity = this.entities.get(entity.target);
+            if (targetEntity && (targetEntity.isDead || targetEntity.team === entity.team || targetEntity.type === EntityType.TERRAIN)) {
+              entity.target = undefined;
+            }
+          }
           if (entity.target) {
             const targetEntity = this.entities.get(entity.target);
             if (targetEntity && !targetEntity.isDead) {
@@ -1699,6 +1706,7 @@ export class GameEngine {
         entity.pos = { x: entity.team === Team.BLUE ? 200 : GAME_CONFIG.MAP_WIDTH - 200, y: GAME_CONFIG.MAP_HEIGHT / 2 };
         entity.respawnTimer = undefined;
         entity.target = undefined;
+        this.emit('respawn', { entityId: entity.id, position: { ...entity.pos } });
         if (entity.id === this.playerID) {
           this.targetMovePos = null;
           this.playSound('respawn', 0.8);
@@ -2216,11 +2224,13 @@ export class GameEngine {
     if (!entity) return;
 
     if (type === 'MOVE') {
+      if (!data || typeof data.x !== 'number' || typeof data.y !== 'number') return;
+      if (!Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
       // Check if clicked on an enemy (skipped for raw steering orders)
       let clickedEnemy: Entity | null = null;
 
-      let worldX = data.x;
-      let worldY = data.y;
+      let worldX = Math.max(0, Math.min(GAME_CONFIG.MAP_WIDTH, data.x));
+      let worldY = Math.max(0, Math.min(GAME_CONFIG.MAP_HEIGHT, data.y));
 
       if (!data.isWorld) {
           worldX += this.camera.x;
@@ -2250,9 +2260,10 @@ export class GameEngine {
       entity.isMoving = true;
     }
     if (type === 'ATTACK_MOVE') {
-      if (typeof data.x !== 'number' || typeof data.y !== 'number') return;
-      let worldX = data.x;
-      let worldY = data.y;
+      if (!data || typeof data.x !== 'number' || typeof data.y !== 'number') return;
+      if (!Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
+      let worldX = Math.max(0, Math.min(GAME_CONFIG.MAP_WIDTH, data.x));
+      let worldY = Math.max(0, Math.min(GAME_CONFIG.MAP_HEIGHT, data.y));
       if (!data.isWorld) {
         worldX += this.camera.x;
         worldY += this.camera.y;
@@ -2289,6 +2300,9 @@ export class GameEngine {
     if (type === 'ABILITY') {
       const player = entity;
       if (!player || player.isDead || !player.abilities) return;
+      if (!data || (data.key !== 'q' && data.key !== 'w' && data.key !== 'e' && data.key !== 'r')) return;
+      if (typeof data.x !== 'number' || typeof data.y !== 'number') return;
+      if (!Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
 
       const key = data.key as 'q' | 'w' | 'e' | 'r';
       const ability = player.abilities[key];
@@ -2314,10 +2328,22 @@ export class GameEngine {
 
       let targetX = data.x;
       let targetY = data.y;
-      
+
       if (!data.isWorld) {
           targetX += this.camera.x;
           targetY += this.camera.y;
+      }
+      // Server-side range clamp (mirrors the client castAt rule): never trust
+      // the client on how far an ability can reach.
+      const range = ability.data.range || 0;
+      if (range > 0) {
+        const dx = targetX - player.pos.x;
+        const dy = targetY - player.pos.y;
+        const d = Math.hypot(dx, dy);
+        if (d > range) {
+          targetX = player.pos.x + (dx / d) * range;
+          targetY = player.pos.y + (dy / d) * range;
+        }
       }
 
       if (data.key === 'q') {
@@ -2352,7 +2378,8 @@ export class GameEngine {
     }
     if (type === 'DODGE') {
       const player = entity;
-      if (!player || typeof data.x !== 'number' || typeof data.y !== 'number') return;
+      if (!player || !data || typeof data.x !== 'number' || typeof data.y !== 'number') return;
+      if (!Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
       let tx = data.x;
       let ty = data.y;
       if (!data.isWorld) {
@@ -2363,7 +2390,8 @@ export class GameEngine {
     }
     if (type === 'WARD') {
       const player = entity;
-      if (!player || typeof data.x !== 'number' || typeof data.y !== 'number') return;
+      if (!player || !data || typeof data.x !== 'number' || typeof data.y !== 'number') return;
+      if (!Number.isFinite(data.x) || !Number.isFinite(data.y)) return;
       let tx = data.x;
       let ty = data.y;
       if (!data.isWorld) {

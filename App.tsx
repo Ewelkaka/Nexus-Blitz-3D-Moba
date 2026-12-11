@@ -33,7 +33,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Trophy, Skull, Swords, Info, Wallet } from 'lucide-react';
 import { soundManager, spatialMix } from './game/SoundManager';
 import { heroSkinById } from './game/heroData';
-import { socket } from './socket';
+import { socket, rejoinSession } from './socket';
 import { PlayingViewGuard } from './WebGLFallback';
 
 import { Chat } from './components/Chat';
@@ -307,6 +307,31 @@ export default function App() {
       socket.off('ranked_update', handleRankedUpdate);
     };
   }, [gameState]);
+
+  // Rejoin on transport drop (multiplayer only): the engine entity keeps
+  // the old socket id server-side, so gameplay resumes from snapshots.
+  const awayRef = useRef(false);
+  useEffect(() => {
+    const onDisconnect = () => {
+      if (engine.multiplayer) awayRef.current = true;
+    };
+    const onConnect = () => {
+      if (!awayRef.current || !engine.multiplayer) return;
+      awayRef.current = false;
+      const s = rejoinSession();
+      if (s) socket.emit('rejoin', s);
+    };
+    const onRejoinFailed = () => handleExitToMenu();
+    socket.on('disconnect', onDisconnect);
+    socket.on('connect', onConnect);
+    socket.on('rejoin_failed', onRejoinFailed);
+    return () => {
+      socket.off('disconnect', onDisconnect);
+      socket.off('connect', onConnect);
+      socket.off('rejoin_failed', onRejoinFailed);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Local match end: single source of truth is the engine's one-shot event.
   // (In multiplayer the local engine never ticks, so this never self-fires.)
