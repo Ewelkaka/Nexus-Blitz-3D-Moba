@@ -10,3 +10,22 @@ coverage/
 data/
 # Stage-A generator intermediates (reproducible via dressing-gen/ground-bake)
 tools/spark/out/
+
+# Unity generated - never commit
+Library/
+Temp/
+Obj/
+Build/
+Builds/
+Logs/
+MemoryCaptures/
+Recordings/
+UserSettings/
+
+# OS / IDE
+Thumbs.db
+*.vcxproj
+*.slnx
+.vs/
+.idea/
+.vscode/

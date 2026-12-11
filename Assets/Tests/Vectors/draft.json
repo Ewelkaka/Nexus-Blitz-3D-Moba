@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "target": "PRACTICE_DRAFT (game/draft.ts): player locks, AI auto-picks, no mirrors",
+  "ops": [
+    { "op": "pending", "heroId": "valkyrie" },
+    { "op": "lock" },
+    { "op": "autoPick", "rng": 0 }
+  ],
+  "expectLocks": [
+    { "heroId": "valkyrie", "team": "BLUE", "owner": "player", "slotIndex": 0 },
+    { "heroId": "ignis", "team": "RED", "owner": "ai", "slotIndex": 1 }
+  ],
+  "expectComplete": true,
+  "mirrorRepickRejected": true
+}

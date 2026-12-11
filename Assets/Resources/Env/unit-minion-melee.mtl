@@ -1,0 +1,19 @@
+newmtl armor
+Kd 0.2500 0.2700 0.3200
+Ns 10.0000
+illum 2
+
+newmtl cloth
+Kd 0.1600 0.1600 0.2000
+Ns 10.0000
+illum 2
+
+newmtl steel
+Kd 0.7000 0.7200 0.7800
+Ns 10.0000
+illum 2
+
+newmtl trim
+Kd 0.9000 0.9000 0.9000
+Ns 10.0000
+illum 2
