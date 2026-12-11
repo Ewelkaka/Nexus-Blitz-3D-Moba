@@ -132,6 +132,24 @@ export function cylinder(rTop, rBottom, h, seg) {
   return { verts, faces };
 }
 
+// Box centered at origin (caller translates).
+export function box(w, h, d) {
+  const x = w / 2; const y = h / 2; const z = d / 2;
+  const verts = [
+    [-x, -y, -z], [x, -y, -z], [x, y, -z], [-x, y, -z],
+    [-x, -y, z], [x, -y, z], [x, y, z], [-x, y, z],
+  ];
+  const faces = [
+    [0, 2, 1], [0, 3, 2], // back (-z)
+    [4, 5, 6], [4, 6, 7], // front (+z)
+    [0, 1, 5], [0, 5, 4], // bottom
+    [3, 7, 6], [3, 6, 2], // top
+    [0, 4, 7], [0, 7, 3], // left
+    [1, 2, 6], [1, 6, 5], // right
+  ];
+  return { verts, faces };
+}
+
 // ---------------------------------------------------------------- models
 // Part: { name, geo, mat }. Material: { name, color:[r,g,b], rough }.
 
@@ -171,6 +189,90 @@ export const ROCK_MATS = [
   { name: 'stoneDark', color: [0.28, 0.33, 0.41], rough: 0.9 },
   { name: 'moss', color: [0.17, 0.37, 0.25], rough: 0.95 },
 ];
+
+export const MINION_MATS = [
+  { name: 'armor', color: [0.25, 0.27, 0.32], rough: 0.6 },
+  { name: 'cloth', color: [0.16, 0.16, 0.2], rough: 1.0 },
+  { name: 'steel', color: [0.7, 0.72, 0.78], rough: 0.35 },
+  // Trim is tinted per-team at spawn (Unity clones this slot). Authored
+  // white; identified by NAME, not slot order (importers may reorder).
+  { name: 'trim', color: [0.9, 0.9, 0.9], rough: 0.8 },
+];
+
+// Melee minion, ~66 tall, 1:1 world units (matches web design height).
+export function buildMinionMelee() {
+  const parts = [
+    { name: 'legs', geos: [translate(box(12, 20, 10), [0, 10, 0])], mat: 1 },
+    {
+      name: 'torso',
+      geos: [
+        translate(cylinder(7, 9, 26, 6), [0, 33, 0]),
+        translate(box(20, 6, 12), [0, 44, 0]), // pauldrons
+      ],
+      mat: 0,
+    },
+    {
+      name: 'head',
+      geos: [
+        translate(box(11, 11, 11), [0, 52, 0]),
+        translate(cylinder(0.5, 2, 10, 5), [0, 62, 0]), // crest spike
+      ],
+      mat: 0,
+    },
+    {
+      name: 'sword',
+      geos: [
+        translate(box(3, 26, 1.6), [13, 30, 2]),
+        translate(box(9, 2.5, 3), [13, 17.5, 2]), // guard
+      ],
+      mat: 2,
+    },
+    {
+      name: 'shield',
+      geos: [translate(rotate(cylinder(8, 8, 2, 8), [Math.PI / 2, 0, 0]), [-12, 30, 0])],
+      mat: 0,
+    },
+    {
+      name: 'trim',
+      geos: [
+        translate(cylinder(9.6, 9.6, 4, 6), [0, 21, 0]), // belt band
+        translate(box(12, 3, 12), [0, 58.5, 0]), // helm band
+      ],
+      mat: 3,
+    },
+  ];
+  return { materials: MINION_MATS, parts };
+}
+
+// Ranged minion, ~60 tall, 1:1 world units.
+export function buildMinionRanged() {
+  const parts = [
+    { name: 'legs', geos: [translate(box(10, 18, 8), [0, 9, 0])], mat: 1 },
+    {
+      name: 'torso',
+      geos: [translate(cylinder(6, 8, 22, 6), [0, 29, 0])],
+      mat: 0,
+    },
+    { name: 'head', geos: [translate(box(10, 10, 10), [0, 45, 0])], mat: 1 },
+    {
+      name: 'crossbow',
+      geos: [
+        translate(box(17, 2, 2), [0, 34, 12]), // bow
+        translate(box(2.5, 2.5, 15), [0, 33, 8]), // stock
+      ],
+      mat: 2,
+    },
+    {
+      name: 'trim',
+      geos: [
+        translate(cylinder(8.6, 8.6, 3.5, 6), [0, 20, 0]),
+        translate(box(11, 2.5, 11), [0, 50.5, 0]),
+      ],
+      mat: 3,
+    },
+  ];
+  return { materials: MINION_MATS, parts };
+}
 
 export function buildRock() {
   const parts = [
@@ -368,7 +470,12 @@ if (invoked) {
   const HERE = dirname(fileURLToPath(import.meta.url));
   const outDir = join(HERE, get('out', 'out'));
   mkdirSync(outDir, { recursive: true });
-  const models = { 'env-tree': buildTree(), 'env-rock': buildRock() };
+  const models = {
+    'env-tree': buildTree(),
+    'env-rock': buildRock(),
+    'unit-minion-melee': buildMinionMelee(),
+    'unit-minion-ranged': buildMinionRanged(),
+  };
   for (const [id, model] of Object.entries(models)) {
     const tris = model.parts.reduce((n, p) => n + flattenPart(p).tris.length, 0);
     writeFileSync(join(outDir, `${id}.obj`), emitObj(model, `${id}.mtl`));
