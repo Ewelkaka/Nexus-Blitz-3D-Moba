@@ -26,6 +26,21 @@ export default defineConfig(({ mode }) => {
         'desktop-c1iinds.tail53b679.ts.net',
       ],
       hmr: process.env.DISABLE_HMR !== 'true',
+      // Merged main hosts the Unity project at root: never watch its
+      // generated dirs (locked Temp files crash the watcher with EBUSY).
+      watch: {
+        ignored: [
+          '**/Temp/**',
+          '**/Library/**',
+          '**/Logs/**',
+          '**/Obj/**',
+          '**/Build/**',
+          '**/Builds/**',
+          '**/MemoryCaptures/**',
+          '**/Recordings/**',
+          '**/UserSettings/**',
+        ],
+      },
     },
   };
 });
