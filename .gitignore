@@ -1,0 +1,19 @@
+# Unity generated - never commit
+Library/
+Temp/
+Obj/
+Build/
+Builds/
+Logs/
+MemoryCaptures/
+Recordings/
+UserSettings/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+*.vcxproj
+*.slnx
+.vs/
+.idea/
+.vscode/
