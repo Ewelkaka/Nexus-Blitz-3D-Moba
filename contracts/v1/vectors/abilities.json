@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "target": "abilityValue/abilityNextValue/upgradeCheck (game/progression.ts)",
+  "valueCases": [
+    { "base": 100, "perLevel": 25, "level": 1, "value": 100, "next": 125 },
+    { "base": 100, "perLevel": 25, "level": 3, "value": 150, "next": 175 },
+    { "base": 100, "perLevel": 25, "level": 0, "value": 0, "next": 100 }
+  ],
+  "upgradeCases": [
+    { "name": "q rank up allowed", "slot": "Q", "maxLevel": 5, "level": 2, "skillPoints": 1, "heroLevel": 5, "ok": true },
+    { "name": "maxed rejected", "slot": "Q", "maxLevel": 5, "level": 5, "skillPoints": 1, "heroLevel": 9, "ok": false, "reason": "Max level" },
+    { "name": "no points rejected", "slot": "W", "maxLevel": 5, "level": 1, "skillPoints": 0, "heroLevel": 9, "ok": false, "reason": "No skill points" },
+    { "name": "ult needs level 6", "slot": "R", "maxLevel": 3, "level": 0, "skillPoints": 1, "heroLevel": 5, "ok": false, "reason": "Requires level 6" },
+    { "name": "ult rank 1 at 6", "slot": "R", "maxLevel": 3, "level": 0, "skillPoints": 1, "heroLevel": 6, "ok": true },
+    { "name": "ult rank 2 needs 11", "slot": "R", "maxLevel": 3, "level": 1, "skillPoints": 1, "heroLevel": 10, "ok": false, "reason": "Requires level 11" },
+    { "name": "ult rank 3 needs 16", "slot": "R", "maxLevel": 3, "level": 2, "skillPoints": 1, "heroLevel": 16, "ok": true }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aether-rift.local/contracts/v1/entity.schema.json",
+  "title": "EntitySnapshot",
+  "description": "Network-visible entity subset broadcast in game_state_update. Extra fields allowed. v1.",
+  "type": "object",
+  "required": ["id", "type", "team", "pos", "health", "maxHealth"],
+  "properties": {
+    "id": { "type": "string" },
+    "type": { "type": "string" },
+    "team": { "type": "string" },
+    "pos": {
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+    },
+    "health": { "type": "number" },
+    "maxHealth": { "type": "number", "minimum": 0 }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aether-rift.local/contracts/v1/item.schema.json",
+  "title": "Item",
+  "description": "Mirrors game/types.ts Item. v1.",
+  "type": "object",
+  "required": ["id", "name", "description", "icon", "cost", "category", "tier", "stats"],
+  "properties": {
+    "id": { "type": "string" },
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "icon": { "type": "string" },
+    "cost": { "type": "number", "minimum": 0 },
+    "category": { "type": "string" },
+    "tier": { "type": "string" },
+    "stats": { "type": "object", "additionalProperties": { "type": "number" } },
+    "buildsFrom": { "type": "array", "items": { "type": "string" } },
+    "unique": { "type": "boolean" },
+    "uniqueGroup": { "type": "string" },
+    "active": { "type": "object" },
+    "recommendedFor": { "type": "array", "items": { "type": "string" } }
+  }
+}

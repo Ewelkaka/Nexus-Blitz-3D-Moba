@@ -6,3 +6,7 @@ coverage/
 *.log
 .env*
 !.env.example
+# Ranked SQLite database (server-local persistence)
+data/
+# Stage-A generator intermediates (reproducible via dressing-gen/ground-bake)
+tools/spark/out/
