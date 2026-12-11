@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { GameEngine } from './game/engine';
-import { Entity, DamageType, Team } from './game/types';
+import { Entity, DamageType, Team, HEROES } from './game/types';
 import { G, glowSpriteTex, runeCircleTex, beamMat, teamPalette } from './Materials';
 
 // Combat VFX: short, pooled, honest one-shots driven by real engine events
@@ -428,6 +428,8 @@ export const AbilityFX: React.FC<{ entity: Entity; engine: GameEngine }> = ({ en
 
   const pal = teamPalette(entity.team);
   const isValk = entity.heroId === 'valkyrie';
+  // Non-valkyrie bursts read the hero's own color so each kit is distinct.
+  const heroColor = HEROES.find((h) => h.id === entity.heroId)?.color ?? pal.main;
 
   useEffect(() => {
     return engine.on('ability_cast', (data: { sourceId: string; slot: string }) => {
@@ -553,10 +555,10 @@ export const AbilityFX: React.FC<{ entity: Entity; engine: GameEngine }> = ({ en
         <meshBasicMaterial ref={qTrailMat} color="#3b82f6" transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       <sprite ref={burst} position={[0, 60, 0]} visible={false}>
-        <spriteMaterial ref={burstMat} color={isValk ? '#bfe0ff' : pal.light} map={glowSpriteTex()} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} />
+        <spriteMaterial ref={burstMat} color={isValk ? '#bfe0ff' : heroColor} map={glowSpriteTex()} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} />
       </sprite>
       <mesh ref={burstRing} geometry={G.ring(30, 38)} rotation={[-Math.PI / 2, 0, 0]} position={[0, 3, 0]} visible={false}>
-        <meshBasicMaterial ref={burstRingMat} color={isValk ? '#7cc4ff' : pal.main} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
+        <meshBasicMaterial ref={burstRingMat} color={isValk ? '#7cc4ff' : heroColor} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       <mesh ref={rune} geometry={G.circle(R_RADIUS)} rotation={[-Math.PI / 2, 0, 0]} position={[0, 2.5, 0]} visible={false}>
         <meshBasicMaterial ref={runeMatOwn} color={pal.main} map={runeCircleTex()} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} />
@@ -665,6 +667,78 @@ export const LevelUpFX: React.FC<{ engine: GameEngine }> = ({ engine }) => {
             />
           </mesh>
         </group>
+      ))}
+    </>
+  );
+};
+
+// ---------- respawn burst (real respawn events only) ----------
+// Cyan converging rings: the inverse read of the gold level-up burst.
+const RSP_MAX = 4;
+const RSP_MS = 800;
+
+export const RespawnFX: React.FC<{ engine: GameEngine }> = ({ engine }) => {
+  const rings = useRef<Array<THREE.Mesh | null>>([]);
+  const ringMats = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
+  const live = useRef<Array<{ x: number; y: number; t0: number } | null>>(
+    Array.from({ length: RSP_MAX }, () => null),
+  );
+  const cursor = useRef(0);
+
+  useEffect(() => {
+    return engine.on('respawn', (data: { entityId?: string; position?: { x: number; y: number } }) => {
+      if (!data) return;
+      const e = data.entityId ? engine.entities.get(data.entityId) : undefined;
+      const x = data.position?.x ?? e?.pos.x;
+      const y = data.position?.y ?? e?.pos.y;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      const i = cursor.current;
+      cursor.current = (cursor.current + 1) % RSP_MAX;
+      live.current[i] = { x: x as number, y: y as number, t0: Date.now() };
+    });
+  }, [engine]);
+
+  useFrame(() => {
+    const now = Date.now();
+    for (let i = 0; i < RSP_MAX; i++) {
+      const s = live.current[i];
+      const ring = rings.current[i];
+      const rm = ringMats.current[i];
+      if (!s || !ring || !rm) continue;
+      const t = (now - s.t0) / RSP_MS;
+      if (t >= 1) {
+        ring.visible = false;
+        live.current[i] = null;
+        continue;
+      }
+      ring.visible = true;
+      ring.position.set(s.x, 3, s.y);
+      const sc = 3.4 - t * 2.6; // converges inward as the hero materializes
+      ring.scale.set(sc, sc, sc);
+      rm.opacity = 0.85 * (1 - t);
+    }
+  });
+
+  return (
+    <>
+      {Array.from({ length: RSP_MAX }, (_, i) => (
+        <mesh
+          key={i}
+          ref={(el) => { rings.current[i] = el; }}
+          geometry={lvlRingGeo}
+          rotation={[-Math.PI / 2, 0, 0]}
+          visible={false}
+        >
+          <meshBasicMaterial
+            ref={(el) => { ringMats.current[i] = el; }}
+            color="#67e8f9"
+            transparent
+            opacity={0}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
       ))}
     </>
   );

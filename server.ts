@@ -8,6 +8,7 @@ import { performance } from 'node:perf_hooks';
 import { randomBytes } from 'node:crypto';
 import { GameEngine } from './game/engine';
 import { heroSkins } from './game/heroData';
+import { filterSnapshotFor } from './game/netfilter';
 import { openRankedDb } from './ranked/db';
 import { RankedStore } from './ranked/store';
 import { Matchmaker, QueuedPlayer, PendingMatch } from './ranked/matchmaking';
@@ -19,6 +20,10 @@ const __dirname = path.dirname(__filename);
 
 const PORT = 3000;
 const TICKRATE = 128;
+// Protocol v1 handshake (contracts/v1/protocol.schema.json). Clients must
+// send `hello` before any stateful action; mismatched versions get
+// `incompatible` instead of failing opaquely mid-flow.
+const PROTOCOL_VERSION = 1;
 const TICK_MS = 1000 / TICKRATE;
 const SNAPSHOT_RATE = 30;
 const SNAPSHOT_MS = 1000 / SNAPSHOT_RATE;
@@ -68,16 +73,30 @@ async function startServer() {
   const socketLobby = new Map<string, string>();
   const lastPingAt = new Map<string, number>();
   const socketPlayer = new Map<string, { playerKey: string; name: string }>();
+  const socketProtocol = new Map<string, number>();
+  // Opaque session tokens (Phase 1 auth): minted at identify, consumed by
+  // rejoin. One active token per playerKey; tokens never leave this process
+  // except to their owner. socketEntity rebinds a fresh socket to the
+  // engine entity that keeps the OLD socket id after a reconnect.
+  const socketTokens = new Map<string, { playerKey: string; name: string }>();
+  const socketEntity = new Map<string, string>();
+  const entityForSocket = (socketId: string): string =>
+    socketEntity.get(socketId) ?? socketId;
 
   // Ranked persistence (SQLite file; same-process writer).
-  const rankedStore = new RankedStore(openRankedDb(path.join(__dirname, 'data', 'ranked.db')));
+  const rankedStore = new RankedStore(openRankedDb(process.env.RANKED_DB || path.join(__dirname, 'data', 'ranked.db')));
 
   const emitRankedProfile = (socket: Socket) => {
     const ident = socketPlayer.get(socket.id);
     if (!ident) return;
+    let token: string | undefined;
+    for (const [t, s] of socketTokens) {
+      if (s.playerKey === ident.playerKey) { token = t; break; }
+    }
     try {
       socket.emit('ranked_profile', {
         playerKey: ident.playerKey,
+        token,
         name: rankedStore.getName(ident.playerKey),
         season: rankedStore.activeSeason(),
         region: SERVER_REGION,
@@ -252,17 +271,24 @@ async function startServer() {
   const broadcastGameState = (lobby: Lobby) => {
     const engine = lobby.engine;
     if (!engine) return;
-    io.to(lobby.id).emit('game_state_update', {
-      entities: Array.from(engine.entities.values()),
-      projectiles: engine.projectiles,
-      camps: engine.monsterCamps,
-      wards: engine.wards,
-      gold: engine.gold,
-      gameState: engine.gameState,
-      activeEvent: engine.activeEvent,
-      activeEventEndTime: engine.activeEventEndTime,
-      sounds: engine.soundQueue,
-    });
+    const entities = Array.from(engine.entities.values());
+    // Per-viewer interest filtering (game/netfilter): each socket sees its
+    // own slice. Sounds stay global (clients mix by camera distance).
+    for (const p of lobby.players) {
+      const viewer = engine.entities.get(entityForSocket(p.id));
+      const view = filterSnapshotFor(entities, engine.projectiles, engine.wards, viewer);
+      io.to(p.id).emit('game_state_update', {
+        entities: view.entities,
+        projectiles: view.projectiles,
+        camps: engine.monsterCamps,
+        wards: view.wards,
+        gold: engine.gold,
+        gameState: engine.gameState,
+        activeEvent: engine.activeEvent,
+        activeEventEndTime: engine.activeEventEndTime,
+        sounds: engine.soundQueue,
+      });
+    }
     engine.soundQueue = [];
   };
 
@@ -355,6 +381,24 @@ async function startServer() {
   io.on('connection', (socket) => {
     console.log('A user connected:', socket.id);
 
+    socket.on('hello', (data: { protocol?: unknown; client?: unknown; build?: unknown } | undefined) => {
+      if (typeof data?.protocol !== 'number' || data.protocol !== PROTOCOL_VERSION) {
+        socket.emit('incompatible', { minProtocol: PROTOCOL_VERSION });
+        return;
+      }
+      if (data.client !== 'unity' && data.client !== 'web') {
+        socket.emit('incompatible', { minProtocol: PROTOCOL_VERSION });
+        return;
+      }
+      socketProtocol.set(socket.id, data.protocol);
+      socket.emit('welcome', { protocol: PROTOCOL_VERSION });
+    });
+    const requireHello = (): boolean => {
+      if (socketProtocol.get(socket.id) === PROTOCOL_VERSION) return true;
+      socket.emit('lobby_error', { message: 'Handshake required: send hello first' });
+      return false;
+    };
+
     socket.on('chat_message', (msg: unknown) => {
       if (!msg || typeof msg !== 'object') return;
       const data = msg as { user?: unknown; text?: unknown };
@@ -368,6 +412,7 @@ async function startServer() {
     });
 
     socket.on('create_lobby', (data: { playerName?: string; mode?: string; startingGold?: number } | undefined) => {
+      if (!requireHello()) return;
       if (socketLobby.has(socket.id)) {
         socket.emit('lobby_error', { message: 'Already in a lobby' });
         return;
@@ -409,6 +454,7 @@ async function startServer() {
     });
 
     socket.on('join_lobby', (data: { lobbyId?: string; playerName?: string } | undefined) => {
+      if (!requireHello()) return;
       const lobby = typeof data?.lobbyId === 'string' ? lobbies.get(data.lobbyId.toUpperCase()) : undefined;
       if (socketLobby.has(socket.id) || !lobby || lobby.status !== 'WAITING' || lobby.players.length >= MAX_PLAYERS) {
         socket.emit('lobby_error', { message: 'Lobby not found, full, or player already in lobby' });
@@ -558,14 +604,59 @@ async function startServer() {
     });
 
     socket.on('game_input', (data: { type?: string; data?: unknown } | undefined) => {
+      if (socketProtocol.get(socket.id) !== PROTOCOL_VERSION) return;
       const lobbyId = socketLobby.get(socket.id);
       const lobby = lobbyId ? lobbies.get(lobbyId) : undefined;
       if (!lobby?.engine || lobby.status !== 'IN_GAME' || typeof data?.type !== 'string') return;
       try {
-        lobby.engine.handleInput(data.type, data.data, socket.id);
+        lobby.engine.handleInput(data.type, data.data, entityForSocket(socket.id));
       } catch (error) {
         console.error(`[${lobby.id}] Input failed:`, error);
       }
+    });
+
+    socket.on('rejoin', (data: { token?: unknown; matchId?: unknown } | undefined) => {
+      if (socketProtocol.get(socket.id) !== PROTOCOL_VERSION) {
+        socket.emit('rejoin_failed', { reason: 'Handshake required' });
+        return;
+      }
+      const fail = (reason: string) => socket.emit('rejoin_failed', { reason });
+      if (typeof data?.token !== 'string' || typeof data?.matchId !== 'string') {
+        fail('Bad rejoin payload');
+        return;
+      }
+      const session = socketTokens.get(data.token);
+      const lobby = lobbies.get(data.matchId.toUpperCase());
+      if (!session || !lobby?.engine || lobby.status !== 'IN_GAME') {
+        fail('Match not found');
+        return;
+      }
+      const slot = lobby.roster.find((r) => r.playerKey === session.playerKey);
+      if (!slot) {
+        fail('Not a participant');
+        return;
+      }
+      const oldSocketId = slot.socketId;
+      if (socketEntity.get(socket.id)) {
+        fail('Already bound');
+        return;
+      }
+      lobby.players = lobby.players.filter((p) => p.id !== socket.id);
+      lobby.players.push({
+        id: socket.id,
+        name: session.name,
+        heroId: slot.heroId,
+        role: null,
+        skinId: null,
+        isReady: true,
+        team: slot.team,
+      });
+      socketEntity.set(socket.id, oldSocketId);
+      socketPlayer.set(socket.id, { playerKey: session.playerKey, name: session.name });
+      socketLobby.set(socket.id, lobby.id);
+      socket.join(lobby.id);
+      socket.emit('rejoin_ok', { lobbyId: lobby.id });
+      emitLobby(lobby);
     });
 
     socket.on('ping', (data: { x?: unknown; y?: unknown; type?: unknown } | undefined) => {
@@ -584,6 +675,7 @@ async function startServer() {
     });
 
     socket.on('ranked_identify', (data: { playerKey?: string; name?: string } | undefined) => {
+      if (!requireHello()) return;
       const key = typeof data?.playerKey === 'string' ? data.playerKey.slice(0, 64) : '';
       if (!/^[0-9a-fA-F-]{8,64}$/.test(key)) {
         socket.emit('lobby_error', { message: 'Invalid player identity' });
@@ -597,6 +689,10 @@ async function startServer() {
         return;
       }
       socketPlayer.set(socket.id, { playerKey: key, name });
+      for (const [t, s] of socketTokens) {
+        if (s.playerKey === key) socketTokens.delete(t);
+      }
+      socketTokens.set(`rt_${randomBytes(24).toString('hex')}`, { playerKey: key, name });
       emitRankedProfile(socket);
     });
 
@@ -605,6 +701,7 @@ async function startServer() {
     });
 
     socket.on('ranked_queue_join', () => {
+      if (!requireHello()) return;
       const ident = socketPlayer.get(socket.id);
       if (!ident) {
         socket.emit('lobby_error', { message: 'Identify first' });
@@ -652,6 +749,7 @@ async function startServer() {
 
     // Ranked Team: premade lobby by invite code (rated separately from solo).
     socket.on('ranked_team_create', (data: { playerName?: string } | undefined) => {
+      if (!requireHello()) return;
       if (socketLobby.has(socket.id)) {
         socket.emit('lobby_error', { message: 'Already in a lobby' });
         return;
@@ -711,6 +809,8 @@ async function startServer() {
       if (pending) matchmaker.decline(pending.id, socket.id);
       matchmaker.disconnect(socket.id);
       socketPlayer.delete(socket.id);
+      socketProtocol.delete(socket.id);
+      socketEntity.delete(socket.id);
       const lobbyId = socketLobby.get(socket.id);
       socketLobby.delete(socket.id);
       lastPingAt.delete(socket.id);

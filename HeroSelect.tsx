@@ -58,7 +58,10 @@ const ABILITY_ICON: Record<string, React.ReactNode> = {
 
 // WYSIWYG preview: the exact same renderer the arena uses (GLB rig for
 // Valkyrie, class procedural body otherwise), idle animation included.
+// Camera framing follows the model's real height (GLB hero vs smaller
+// procedural bodies).
 const HeroPreview3D: React.FC<{ hero: Hero; skinId: string }> = ({ hero, skinId }) => {
+  const frame = hero.id === 'valkyrie' ? 1 : 0.55;
   const entity = useMemo(() => ({
     id: 'draft-preview',
     type: EntityType.CHAMPION,
@@ -82,26 +85,28 @@ const HeroPreview3D: React.FC<{ hero: Hero; skinId: string }> = ({ hero, skinId 
         <Canvas
           shadows
           dpr={[1, 2]}
-          camera={{ position: [0, 95, 300], fov: 42 }}
+          camera={{ position: [0, 95 * frame, 300 * frame], fov: 42 }}
           gl={{ antialias: true, alpha: true }}
         >
           <hemisphereLight args={['#9db8ff', '#241a30', 0.7]} />
           <directionalLight position={[120, 220, 140]} intensity={1.6} color="#ffe7c4" castShadow />
           <directionalLight position={[-160, 120, -100]} intensity={0.5} color="#6f9bff" />
           <pointLight position={[0, 40, 0]} intensity={0.6} color={hero.color} distance={400} />
-          {/* Pedestal */}
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-            <circleGeometry args={[95, 48]} />
-            <meshStandardMaterial color="#131c33" roughness={0.9} metalness={0.1} />
-          </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.6, 0]}>
-            <ringGeometry args={[88, 95, 48]} />
-            <meshBasicMaterial color={hero.color} transparent opacity={0.55} side={THREE.DoubleSide} />
-          </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.6, 0]}>
-            <ringGeometry args={[60, 63, 48]} />
-            <meshBasicMaterial color="#8b5cf6" transparent opacity={0.35} side={THREE.DoubleSide} />
-          </mesh>
+          {/* Pedestal (scaled to the model's frame) */}
+          <group scale={frame}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
+              <circleGeometry args={[95, 48]} />
+              <meshStandardMaterial color="#131c33" roughness={0.9} metalness={0.1} />
+            </mesh>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.6, 0]}>
+              <ringGeometry args={[88, 95, 48]} />
+              <meshBasicMaterial color={hero.color} transparent opacity={0.55} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.6, 0]}>
+              <ringGeometry args={[60, 63, 48]} />
+              <meshBasicMaterial color="#8b5cf6" transparent opacity={0.35} side={THREE.DoubleSide} />
+            </mesh>
+          </group>
           <Suspense fallback={null}>
             <group key={hero.id}>
               <ChampionModel entity={entity} />
@@ -111,11 +116,11 @@ const HeroPreview3D: React.FC<{ hero: Hero; skinId: string }> = ({ hero, skinId 
             enablePan={false}
             autoRotate
             autoRotateSpeed={1.1}
-            minDistance={150}
-            maxDistance={480}
+            minDistance={150 * frame}
+            maxDistance={480 * frame}
             minPolarAngle={0.9}
             maxPolarAngle={1.52}
-            target={[0, 55, 0]}
+            target={[0, 55 * frame, 0]}
           />
         </Canvas>
       </WebGLGuard>

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { EffectComposer, Bloom, Noise } from '@react-three/postprocessing';
 import { BlendFunction } from 'postprocessing';
 import { GameEngine } from './game/engine';
-import { Entity, EntityType, Team, GAME_CONFIG, HEROES, HeroClass, GameState } from './game/types';
+import { Entity, EntityType, Team, GAME_CONFIG, HEROES, HeroClass, GameState, StatusEffectType } from './game/types';
 import { controls, CameraMode } from './game/controlSettings';
 import { DamageNumbers } from './DamageNumbers';
 import { WebGLGuard, WebGLFallbackScreen } from './WebGLFallback';
@@ -14,7 +14,7 @@ import { MinionModel, MonsterModel, ChampionModel, isValkyrie, isTree, barAnchor
 import { InhibitorModel, TowerModel, NexusModel, TreeModel, RockModel } from './StructureModels';
 import { ArenaGround, ArenaDetails, MagicLights } from './Arena';
 import { G, flashMat, shieldMat } from './Materials';
-import { HitSparks, HitRings, SlashArc, CastRing, BossWave, BossTell, AbilityFX, DeathPoof, LevelUpFX, CombatFeedbackSync, knockbacks, heavyUntil, KNOCK_MS } from './CombatFX';
+import { HitSparks, HitRings, SlashArc, CastRing, BossWave, BossTell, AbilityFX, DeathPoof, LevelUpFX, RespawnFX, CombatFeedbackSync, knockbacks, heavyUntil, KNOCK_MS } from './CombatFX';
 import { PingMarkers } from './components/PingMarkers';
 import { WardMarkers } from './components/WardMarkers';
 
@@ -266,6 +266,35 @@ const FogOfWar = ({ entities }: { entities: Entity[] }) => {
   );
 };
 
+// Attack-range indicator around the player while attack-move targeting.
+// Follows the live attackRange stat (items included); one mesh, no pooling.
+const AttackRangeRing: React.FC<{ engine: GameEngine; visible: boolean }> = ({ engine, visible }) => {
+  const ref = useRef<THREE.Mesh>(null);
+  const geoKey = useRef('');
+  const [geo, setGeo] = useState(() => G.ring(58, 60));
+  useFrame(() => {
+    const m = ref.current;
+    if (!m) return;
+    const me = engine.entities.get(engine.playerID);
+    if (!visible || !me || me.isDead) {
+      m.visible = false;
+      return;
+    }
+    m.visible = true;
+    m.position.set(me.pos.x, 2, me.pos.y);
+    const key = `${Math.round(me.attackRange)}`;
+    if (key !== geoKey.current) {
+      geoKey.current = key;
+      setGeo(G.ring(Math.max(10, me.attackRange - 2), me.attackRange));
+    }
+  });
+  return (
+    <mesh ref={ref} geometry={geo} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
+      <meshBasicMaterial color="#ef4444" transparent opacity={0.5} side={THREE.DoubleSide} depthWrite={false} />
+    </mesh>
+  );
+};
+
 const EntityMesh = ({ entity, engine }: { entity: Entity; engine: GameEngine }) => {
   const groupRef = useRef<THREE.Group>(null);
   const meshRef = useRef<THREE.Mesh>(null);
@@ -276,6 +305,8 @@ const EntityMesh = ({ entity, engine }: { entity: Entity; engine: GameEngine }) 
   const faceRef = useRef(0);
   const flashRef = useRef<THREE.Mesh>(null);
   const targetRingRef = useRef<THREE.Mesh>(null);
+  const ccRingRef = useRef<THREE.Mesh>(null);
+  const ccRingMatRef = useRef<THREE.MeshBasicMaterial>(null);
 
   // Register the bar node for the screen-space de-collider.
   useEffect(() => {
@@ -297,6 +328,27 @@ const EntityMesh = ({ entity, engine }: { entity: Entity; engine: GameEngine }) 
       if (targetRingRef.current) {
         const myTarget = engine.entities.get(engine.playerID)?.target;
         targetRingRef.current.visible = !entity.isDead && !!myTarget && myTarget === entity.id;
+      }
+      // Crowd-control status ring (priority: stun > root > slow), pulsing.
+      if (ccRingRef.current && ccRingMatRef.current) {
+        const cc = !entity.isDead
+          ? entity.isStunned ? '#facc15' : entity.isRooted ? '#4ade80' : entity.isSilenced ? '#c084fc'
+          : entity.isAirborne ? '#fb923c' : null
+          : null;
+        const slowed = !entity.isDead && !cc && entity.activeStatusEffects?.some(
+          (e) => e.type === StatusEffectType.SLOW && e.endTime > now,
+        );
+        if (cc) {
+          ccRingRef.current.visible = true;
+          ccRingMatRef.current.color.set(cc);
+          ccRingMatRef.current.opacity = 0.55 + 0.35 * Math.sin(now / 130);
+        } else if (slowed) {
+          ccRingRef.current.visible = true;
+          ccRingMatRef.current.color.set('#38bdf8');
+          ccRingMatRef.current.opacity = 0.4;
+        } else {
+          ccRingRef.current.visible = false;
+        }
       }
 
       // Visual-only knockback nudge (decays fast, never touches game state).
@@ -499,12 +551,36 @@ const EntityMesh = ({ entity, engine }: { entity: Entity; engine: GameEngine }) 
     entity.type === EntityType.TERRAIN ? (isTree(entity) ? 40 : entity.radius * 2) :
     shieldR;
 
+  // Bar width follows unit importance (minions stay compact, key targets
+  // read at a glance). The screen-space de-collider keys off bar centers,
+  // so wider bars keep working with the same thresholds.
+  const barW =
+    entity.type === EntityType.BOSS ? 'w-20' :
+    entity.type === EntityType.CHAMPION ? 'w-14' :
+    entity.type === EntityType.TOWER || entity.type === EntityType.NEXUS ||
+    entity.type === EntityType.INHIBITOR ? 'w-16' :
+    'w-10';
+
   return (
     <group ref={groupRef}>
       {useNewModel ? (
         <>
           {entity.type === EntityType.MINION && <MinionModel entity={entity} />}
-          {entity.type === EntityType.CHAMPION && <ChampionModel entity={entity} />}
+          {entity.type === EntityType.CHAMPION && (
+            // Local boundary: a Spark model swap suspends only the champion
+            // (briefly hidden) instead of dropping the whole canvas to the
+            // app-level lazy fallback mid-match.
+            <React.Suspense fallback={null}>
+              <ChampionModel
+                entity={entity}
+                getCelebrate={() =>
+                  !entity.isDead &&
+                  (engine.gameState === GameState.VICTORY || engine.gameState === GameState.DEFEAT) &&
+                  entity.team === engine.winningTeam
+                }
+              />
+            </React.Suspense>
+          )}
           {entity.type === EntityType.TOWER && <TowerModel entity={entity} />}
           {entity.type === EntityType.NEXUS && <NexusModel entity={entity} />}
           {entity.type === EntityType.INHIBITOR && <InhibitorModel entity={entity} />}
@@ -547,10 +623,15 @@ const EntityMesh = ({ entity, engine }: { entity: Entity; engine: GameEngine }) 
       <mesh ref={targetRingRef} geometry={G.ring(entity.radius + 8, entity.radius + 14)} rotation={[-Math.PI / 2, 0, 0]} position={[0, 1.5, 0]} visible={false}>
         <meshBasicMaterial color="#ef4444" transparent opacity={0.9} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
+
+      {/* CC status ring (stun/root/silence/airborne pulse, slow steady) */}
+      <mesh ref={ccRingRef} geometry={G.ring(entity.radius + 16, entity.radius + 20)} rotation={[-Math.PI / 2, 0, 0]} position={[0, 1.4, 0]} visible={false}>
+        <meshBasicMaterial ref={ccRingMatRef} color="#facc15" transparent opacity={0.7} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
       
       {/* Health Bar (compact so units, not bars, dominate the frame) */}
       <Html position={[0, healthBarY, 0]} center zIndexRange={[100, 0]} as="div">
-        <div ref={barWrapRef} className="w-10 h-1.5 bg-slate-900/80 border border-slate-700 rounded-full overflow-hidden pointer-events-none relative">
+        <div ref={barWrapRef} className={`${barW} h-1.5 bg-slate-950/90 border border-slate-500/70 rounded-full overflow-hidden pointer-events-none relative`}>
           <div 
             ref={healthBarRef}
             className={`h-full transition-all duration-75 absolute left-0 top-0 ${
@@ -650,6 +731,9 @@ const GameScene = ({ engine, activeAbilityId, onCast, onCancel, onLockChange, pi
   // Reused camera temps (no per-frame allocation)
   const camTarget = useMemo(() => new THREE.Vector3(), []);
   const camGoal = useMemo(() => new THREE.Vector3(), []);
+  // First follow frame snaps instead of lerping (the JSX camera starts at
+  // the map corner; without the snap the match opens with a long swoop).
+  const camSnappedRef = useRef(false);
 
   // Camera modes: Space toggles lock/free, Y cycles locked/semi/free.
   useEffect(() => {
@@ -907,8 +991,13 @@ const GameScene = ({ engine, activeAbilityId, onCast, onCancel, onLockChange, pi
       const z = zoomSmRef.current;
       camGoal.set(camTarget.x, 680 * z, camTarget.z + 510 * z);
 
-      // Smooth lerp
-      state.camera.position.lerp(camGoal, 0.1);
+      // Smooth lerp (snap on the very first follow frame)
+      if (!camSnappedRef.current) {
+        state.camera.position.copy(camGoal);
+        camSnappedRef.current = true;
+      } else {
+        state.camera.position.lerp(camGoal, 0.1);
+      }
       state.camera.lookAt(camTarget);
 
       // Sync controls target so when we unlock, it doesn't jump
@@ -1104,6 +1193,8 @@ const GameScene = ({ engine, activeAbilityId, onCast, onCancel, onLockChange, pi
       <PingMarkers engine={engine} />
       <WardMarkers engine={engine} />
       <LevelUpFX engine={engine} />
+      <RespawnFX engine={engine} />
+      <AttackRangeRing engine={engine} visible={attackMoveMode} />
       <CombatFeedbackSync engine={engine} />
     </>
   );

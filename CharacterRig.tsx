@@ -4,6 +4,8 @@ import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Entity } from './game/types';
+import { EntityType } from './game/types';
+import { glbFinish } from './game/materials';
 import { hitStopUntil } from './CombatFX';
 
 // GLB character pipeline: cached load, per-instance skeleton clone, height
@@ -16,6 +18,14 @@ export interface ClipSet {
   attack: string[];
   death?: string[];
   cast?: string[];
+  /** Fast locomotion (champions). Falls back to walk when absent. */
+  run?: string[];
+  /** Damage flinch, driven by lastDamageTime. Falls back to idle. */
+  hit?: string[];
+  /** Dodge roll, driven by the dodge evade window. */
+  roll?: string[];
+  /** Victory celebration, driven by getCelebrate. */
+  victory?: string[];
 }
 
 export interface GraftDef {
@@ -50,6 +60,12 @@ interface RigProps {
   attackTimeScale?: number;
   /** Optional skin recolor tint (RGB multiplier); null/undefined = original. */
   skinTint?: [number, number, number] | null;
+  /** Ms after lastDamageTime during which the hit clip holds. */
+  hitWindowMs?: number;
+  /** Playback speed for the roll clip (dodge is shorter than the clip). */
+  rollTimeScale?: number;
+  /** When true and a victory clip resolved, the unit celebrates. */
+  getCelebrate?: () => boolean;
 }
 
 const TEAM_TINT: Record<string, [number, number, number]> = {
@@ -61,28 +77,6 @@ const TEAM_TINT: Record<string, [number, number, number]> = {
 // Per (model, team) cloned material sets. Geometries stay shared; only the
 // small material list is duplicated per team.
 const teamMatCache = new Map<string, Map<string, THREE.Material>>();
-
-// GLB PBR classification: Quaternius files ship every part with identical
-// roughness/metalness (uniform semi-gloss plastic). Retune per material
-// name so metal, skin, hair, leather and cloth read as different finishes.
-// Names verified against the actual files (see glb-mats probe). Per-file
-// overrides resolve ambiguous names (valkyrie "Brown" = eyes, melee
-// "Black" = hood, rogue "Material.006" = dagger blades).
-function glbFinish(name: string, mapped: boolean, url: string): { roughness: number; metalness: number; envMapIntensity: number } {
-  if (mapped) return { roughness: 0.85, metalness: 0.05, envMapIntensity: 0.8 };
-  const n = name.toLowerCase();
-  if (url.includes('valkyrie') && n === 'brown') return { roughness: 0.32, metalness: 0.1, envMapIntensity: 1.2 };
-  if (url.includes('melee') && n === 'black') return { roughness: 0.85, metalness: 0, envMapIntensity: 0.7 };
-  if (url.includes('melee') && n === 'gold') return { roughness: 0.3, metalness: 1.0, envMapIntensity: 1.5 };
-  if (url.includes('ranged') && n.startsWith('material.')) return { roughness: 0.35, metalness: 0.85, envMapIntensity: 1.3 };
-  if (/(metal|gold|steel|sword|blade|iron)/.test(n)) return { roughness: 0.38, metalness: 0.9, envMapIntensity: 1.6 };
-  if (/(eye|pupil)/.test(n)) return { roughness: 0.2, metalness: 0.1, envMapIntensity: 1.0 };
-  if (n.includes('skin')) return { roughness: 0.55, metalness: 0, envMapIntensity: 0.9 };
-  if (n.includes('hair')) return { roughness: 0.55, metalness: 0, envMapIntensity: 1.0 };
-  if (/(boot|brown|black|grey|gray|leather)/.test(n)) return { roughness: 0.68, metalness: 0.05, envMapIntensity: 0.8 };
-  if (/(white|shirt|pants|under|cloth|cape|orange|detail)/.test(n)) return { roughness: 0.85, metalness: 0, envMapIntensity: 0.7 };
-  return { roughness: 0.7, metalness: 0.05, envMapIntensity: 0.8 };
-}
 
 function teamMaterials(url: string, team: string, scene: THREE.Object3D, skinTint?: [number, number, number] | null): Map<string, THREE.Material> {
   const tintKey = skinTint ? skinTint.map((v) => v.toFixed(2)).join(',') : 'base';
@@ -158,9 +152,26 @@ function modelBox(url: string, scene: THREE.Object3D): { size: THREE.Vector3; mi
   return e;
 }
 
+// Bone lookup that mirrors the Three.js GLTFLoader node-name rules:
+// PropertyBinding.sanitizeNodeName strips "[] . : /" and turns whitespace
+// into underscores (plus a "_N" suffix on duplicates). Real joints win over
+// same-named meshes so equipment never mounts to static geometry.
+export function findBone(clone: THREE.Object3D, name: string): THREE.Object3D | null {
+  const want = name.replace(/\s/g, '_').replace(/[[\].:/]/g, '');
+  let mesh: THREE.Object3D | null = null;
+  let bone: THREE.Object3D | null = null;
+  clone.traverse((o) => {
+    if (o.name !== want || bone) return;
+    if ((o as THREE.Bone).isBone) bone = o;
+    else if (!mesh) mesh = o;
+  });
+  return bone ?? mesh ?? clone.getObjectByName(name) ?? null;
+}
+
 export const CharacterRig: React.FC<RigProps> = ({
   url, entity, height, team, clips, mode = 'live', lodDist = 1500, grafts = [], yaw = 0,
   attackWindowMs = 900, fade = 0.22, timeScale = 1, attackTimeScale, skinTint = null,
+  hitWindowMs = 350, rollTimeScale = 4, getCelebrate,
 }) => {
   const atkScale = attackTimeScale ?? timeScale;
   const gltf = useGLTF(url);
@@ -208,7 +219,7 @@ export const CharacterRig: React.FC<RigProps> = ({
     // Scale compensates the bone's composed world scale (file node scales
     // times the normalize factor), so grafts land at authored proportions.
     for (const g of grafts) {
-      const bone = clone.getObjectByName(g.bone);
+      const bone = findBone(clone, g.bone);
       if (!bone) {
         console.warn(`[rig] bone "${g.bone}" not found in ${url}`);
         continue;
@@ -239,6 +250,10 @@ export const CharacterRig: React.FC<RigProps> = ({
       attack: resolve(clips.attack),
       death: mode === 'death' && clips.death ? resolve(clips.death) : null,
       cast: clips.cast ? resolve(clips.cast) : null,
+      run: clips.run ? resolve(clips.run) : null,
+      hit: clips.hit ? resolve(clips.hit) : null,
+      roll: clips.roll ? resolve(clips.roll) : null,
+      victory: clips.victory ? resolve(clips.victory) : null,
     };
     return { inner, mixer, resolved, ownedGeos };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -291,21 +306,37 @@ export const CharacterRig: React.FC<RigProps> = ({
       frozen.current = dx * dx + dz * dz > lodDist * lodDist;
     }
     if (frozen.current) return;
+    // Stun: no stun clip exists in any file — hold the pose mid-motion
+    // (the CC ring carries the readable signal).
+    if (entity.isStunned) return;
     const delta = Math.min(rawDelta, 0.05);
-    // State: attack window > casting > moving > idle.
     const now = Date.now();
-    const attacking = !entity.isStunned && !!entity.lastAttackTime && now - entity.lastAttackTime < attackWindowMs;
-    const want = attacking && rig.resolved.attack
-      ? rig.resolved.attack
-      : entity.isCasting && rig.resolved.cast
-        ? rig.resolved.cast
-        : entity.isMoving && rig.resolved.walk
-          ? rig.resolved.walk
-          : rig.resolved.idle;
+    // State: victory > attack > dodge roll > casting > hit flinch > run/walk > idle.
+    // Every slot falls back gracefully when the file lacks the clip.
+    const celebrating = getCelebrate?.() === true && !!rig.resolved.victory;
+    const attacking = !!entity.lastAttackTime && now - entity.lastAttackTime < attackWindowMs;
+    const rolling = !!entity.dodgeEvadeUntil && now < entity.dodgeEvadeUntil;
+    const hit = !!entity.lastDamageTime && now - entity.lastDamageTime < hitWindowMs;
+    const running = entity.isMoving && entity.type === EntityType.CHAMPION && !!rig.resolved.run;
+    const want = celebrating && rig.resolved.victory
+      ? rig.resolved.victory
+      : attacking && rig.resolved.attack
+        ? rig.resolved.attack
+        : rolling && rig.resolved.roll
+          ? rig.resolved.roll
+          : entity.isCasting && rig.resolved.cast
+            ? rig.resolved.cast
+            : hit && rig.resolved.hit
+              ? rig.resolved.hit
+              : running && rig.resolved.run
+                ? rig.resolved.run
+                : entity.isMoving && rig.resolved.walk
+                  ? rig.resolved.walk
+                  : rig.resolved.idle;
     if (want && current.current !== want.name) {
       currentAction.current?.fadeOut(fade);
       const next = rig.mixer.clipAction(want);
-      const ts = want === rig.resolved.attack ? atkScale : timeScale;
+      const ts = want === rig.resolved.attack ? atkScale : want === rig.resolved.roll ? rollTimeScale : timeScale;
       next.reset().setEffectiveTimeScale(ts).setEffectiveWeight(1).fadeIn(fade).play();
       currentAction.current = next;
       current.current = want.name;
