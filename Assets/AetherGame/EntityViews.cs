@@ -86,6 +86,17 @@ namespace AetherGame
                 var hero = HeroView.TrySpawn(e);
                 if (hero != null) return hero;
             }
+            if (e.type == "MINION") {
+                // Stage-B1 shared meshes; capsule fallback below when missing.
+                var minion = MinionArt.TrySpawn(e.minionType, e.team);
+                if (minion != null) {
+                    minion.name = e.type + ":" + e.id;
+                    var mstart = new Vector3(e.pos != null ? e.pos.x : 0f, 0f, e.pos != null ? e.pos.y : 0f);
+                    minion.transform.position = mstart;
+                    _serverPos[e.id] = mstart;
+                    return minion;
+                }
+            }
             if (e.type == "TERRAIN") {
                 // Stage-A shared meshes; cube fallback below when missing.
                 var art = TerrainArt.TrySpawn(e.terrainType, e.radius);
