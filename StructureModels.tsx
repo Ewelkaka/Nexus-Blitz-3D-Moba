@@ -166,6 +166,9 @@ export const InhibitorModel: React.FC<{ entity: Entity }> = ({ entity }) => {
 };
 
 // Natural tree: bark trunk with branches + layered wind-shaped canopy.
+// NOTE (Stage A): shared authored GLBs exist (assets/spark/imported/
+// env-tree.glb, env-rock.glb) as the Unity source; web keeps these
+// higher-detail procedural models deliberately (near-camera dressing).
 export const TreeModel: React.FC = () => {
   const trunk = merged('tree-trunk', [
     CY(5, 8.5, 30, '#ffffff', [0, 15, 0], undefined, 8),
