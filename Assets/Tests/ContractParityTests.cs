@@ -165,6 +165,20 @@ namespace AetherGame.Tests
         }
 
         [Test]
+        public void CameraClamp_StaysOverArena()
+        {
+            var inside = NetRules.ClampToArena(1500f, 1000f, 250f);
+            Assert.AreEqual(1500f, inside[0]);
+            Assert.AreEqual(1000f, inside[1]);
+            var corner = NetRules.ClampToArena(-500f, 9999f, 250f);
+            Assert.AreEqual(250f, corner[0]);
+            Assert.AreEqual(1750f, corner[1]);
+            var huge = NetRules.ClampToArena(10f, 10f, 5000f);
+            Assert.AreEqual(1500f, huge[0]);
+            Assert.AreEqual(1000f, huge[1]);
+        }
+
+        [Test]
         public void VictoryPose_WinnersOnlyOnOver()
         {
             Assert.AreEqual("Victory", NetRules.VictoryPose("Over", "BLUE", "BLUE"));

@@ -152,6 +152,22 @@ namespace AetherGame.Tests.PlayMode
             yield return null;
             Assert.AreEqual(ClientPhase.InGame, client.Phase, "alive after dodge");
 
+            // Transport drop mid-match: auto-reconnect + token rejoin.
+            string entityBefore = client.MyEntityId;
+            client.DebugDropTransport();
+            bool back = false;
+            deadline = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < deadline && !back) {
+                raw.Pump();
+                yield return null;
+                back = client.Phase == ClientPhase.InGame
+                    && client.Entities.ContainsKey(entityBefore);
+            }
+            Assert.IsTrue(back, "rejoined after drop");
+            client.SendStop();
+            yield return null;
+            Assert.AreEqual(ClientPhase.InGame, client.Phase, "playable after rejoin");
+
             raw.Dispose();
             UnityEngine.Object.DestroyImmediate(clientGo);
         }

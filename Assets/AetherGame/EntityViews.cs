@@ -91,7 +91,11 @@ namespace AetherGame
             float y = 1f;
             switch (e.type) {
                 case "CHAMPION": prim = PrimitiveType.Capsule; s = 2.2f; y = 2.2f; break;
-                case "MINION": prim = PrimitiveType.Capsule; s = 1.2f; y = 1.2f; break;
+                case "MINION":
+                    prim = PrimitiveType.Capsule;
+                    s = e.minionType == "RANGED" ? 0.9f : 1.3f;
+                    y = s;
+                    break;
                 case "TOWER": prim = PrimitiveType.Cylinder; s = 3f; y = 4f; break;
                 case "NEXUS": prim = PrimitiveType.Sphere; s = 5f; y = 3f; break;
                 case "INHIBITOR": prim = PrimitiveType.Cube; s = 3f; y = 1.5f; break;

@@ -84,6 +84,21 @@ namespace AetherGame
             return dx * dx + dy * dy <= r * r;
         }
 
+        // Camera target clamp: keep the follow point over playable ground
+        // with a margin so the view never fills with void. Map 3000x2000.
+        public static float[] ClampToArena(float x, float z, float margin)
+        {
+            float minX = 0f + margin;
+            float maxX = 3000f - margin;
+            float minZ = 0f + margin;
+            float maxZ = 2000f - margin;
+            if (minX > maxX) { minX = 1500f; maxX = 1500f; }
+            if (minZ > maxZ) { minZ = 1000f; maxZ = 1000f; }
+            float cx = x < minX ? minX : (x > maxX ? maxX : x);
+            float cz = z < minZ ? minZ : (z > maxZ ? maxZ : z);
+            return new float[] { cx, cz };
+        }
+
         // End-of-match pose: winners celebrate, everyone else keeps playing.
         public static string VictoryPose(string clientPhase, string winner, string myTeam)
         {

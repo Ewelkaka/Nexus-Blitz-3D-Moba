@@ -30,6 +30,41 @@ namespace AetherGame
             midMat.EnableKeyword("_EMISSION");
             var midRend = mid.GetComponent<Renderer>();
             if (midRend != null) midRend.material = midMat;
+
+            // Map borders (3000x2000 world units, walls just outside).
+            var wallMat = new Material(Shader.Find("Standard")) { color = new Color(0.12f, 0.14f, 0.22f) };
+            AddBox("WallN", new Vector3(1500f, 10f, -30f), new Vector3(3120f, 20f, 60f), wallMat);
+            AddBox("WallS", new Vector3(1500f, 10f, 2030f), new Vector3(3120f, 20f, 60f), wallMat);
+            AddBox("WallW", new Vector3(-30f, 10f, 1000f), new Vector3(60f, 20f, 2120f), wallMat);
+            AddBox("WallE", new Vector3(3030f, 10f, 1000f), new Vector3(60f, 20f, 2120f), wallMat);
+
+            // Base zones (match server spawns: x=200 BLUE, x=2800 RED).
+            AddDisc("BaseBlue", new Vector3(200f, 0.5f, 1000f), new Color(0.15f, 0.35f, 0.8f));
+            AddDisc("BaseRed", new Vector3(2800f, 0.5f, 1000f), new Color(0.8f, 0.2f, 0.2f));
+        }
+
+        private void AddBox(string name, Vector3 pos, Vector3 size, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(transform, false);
+            go.transform.position = pos;
+            go.transform.localScale = size;
+            var rend = go.GetComponent<Renderer>();
+            if (rend != null) rend.material = mat;
+        }
+
+        private void AddDisc(string name, Vector3 pos, Color color)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name;
+            go.transform.SetParent(transform, false);
+            go.transform.position = pos;
+            go.transform.localScale = new Vector3(120f, 0.5f, 120f);
+            var mat = new Material(Shader.Find("Standard")) { color = color };
+            mat.SetFloat("_Glossiness", 0f);
+            var rend = go.GetComponent<Renderer>();
+            if (rend != null) rend.material = mat;
         }
     }
 }

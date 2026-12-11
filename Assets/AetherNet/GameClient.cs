@@ -42,6 +42,21 @@ namespace AetherNet
         public string LastSnapshotJson { get; private set; }
         public event Action SnapshotsUpdated;
 
+        public struct FeedEntry
+        {
+            public string text;
+            public float at;
+        }
+
+        private readonly List<FeedEntry> _feed = new List<FeedEntry>();
+        public IReadOnlyList<FeedEntry> Feed => _feed;
+
+        private void PushFeed(string text)
+        {
+            _feed.Add(new FeedEntry { text = text, at = Time.unscaledTime });
+            while (_feed.Count > 8) _feed.RemoveAt(0);
+        }
+
         private SocketIOClient _net;
         private bool _transportWasOpen;
         private string _token;
@@ -76,7 +91,11 @@ namespace AetherNet
             _net = new SocketIOClient();
             _transportWasOpen = false;
             _net.OnConnected += () => {
-                if (!string.IsNullOrEmpty(_net.SocketId)) MyEntityId = _net.SocketId;
+                // First connect binds the entity; rejoins keep the ORIGINAL
+                // entity id (the engine never renames it).
+                if (string.IsNullOrEmpty(MyEntityId) && !string.IsNullOrEmpty(_net.SocketId)) {
+                    MyEntityId = _net.SocketId;
+                }
                 _net.EmitJson("hello", new HelloData());
             };
             OnConnected_Subscribe();
@@ -135,6 +154,8 @@ namespace AetherNet
         private void OnConnected_Subscribe()
         {
             _net.On("welcome", OnWelcome);
+            _net.On("kill_feed", OnKillFeed);
+            _net.On("announce", OnAnnounce);
             _net.On("incompatible", OnIncompatible);
             _net.On("ranked_profile", OnProfile);
             _net.On("lobby_created", OnLobby);
@@ -166,6 +187,29 @@ namespace AetherNet
             var d = JsonUtility.FromJson<IncompatibleData>(json);
             Status = "server requires protocol " + d.minProtocol;
             Phase = ClientPhase.Disconnected;
+        }
+
+        private void OnKillFeed(string json)
+        {
+            try {
+                var d = JsonUtility.FromJson<KillFeedData>(json);
+                if (d != null) PushFeed("⚔ " + ShortId(d.killerId) + " → " + ShortId(d.targetId));
+            } catch { }
+        }
+
+        private void OnAnnounce(string json)
+        {
+            try {
+                var d = JsonUtility.FromJson<AnnounceData>(json);
+                string text = d != null ? (d.text ?? d.message) : null;
+                if (!string.IsNullOrEmpty(text)) PushFeed(text);
+            } catch { }
+        }
+
+        private static string ShortId(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return "?";
+            return id.Length > 8 ? id.Substring(0, 8) : id;
         }
 
         private void OnProfile(string json)
@@ -298,11 +342,15 @@ namespace AetherNet
             _net?.Emit("game_input", JsonUtility.ToJson(d));
         }
 
+        /// <summary>Local send timestamps per ability key (cooldown sweep prediction).</summary>
+        public readonly Dictionary<string, float> LastCastAt = new Dictionary<string, float>();
+
         public void SendAbility(string key, float x, float y)
         {
             var d = new GameInputData { type = "ABILITY" };
             d.data.key = key; d.data.x = x; d.data.y = y; d.data.isWorld = true;
             _net?.Emit("game_input", JsonUtility.ToJson(d));
+            LastCastAt[key] = Time.unscaledTime;
         }
 
         public void SendStop()
@@ -322,6 +370,13 @@ namespace AetherNet
         {
             if (!string.IsNullOrEmpty(MyEntityId) && Entities.TryGetValue(MyEntityId, out var e)) return e;
             return null;
+        }
+
+        /// <summary>Test hook: simulates a transport drop (PlayMode rejoin test).
+        /// Keeps the client object so Update() runs the reconnect path.</summary>
+        public void DebugDropTransport()
+        {
+            try { _net?.Dispose(); } catch { }
         }
 
         [Serializable]
@@ -352,6 +407,20 @@ namespace AetherNet
         private class GameOverData
         {
             public string winner;
+        }
+
+        [Serializable]
+        private class KillFeedData
+        {
+            public string killerId;
+            public string targetId;
+        }
+
+        [Serializable]
+        private class AnnounceData
+        {
+            public string text;
+            public string message;
         }
     }
 }

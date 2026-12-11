@@ -64,9 +64,37 @@ namespace AetherNet
         public float shield;
         public double lastAttackTime;
         public double lastDamageTime;
+        public string minionType;
         public int kills;
         public int deaths;
         public int assists;
+        public int skillPoints;
+        public AbilitySlots abilities;
+    }
+
+    [Serializable]
+    public class AbilityDataDto
+    {
+        public float cooldown;
+        public float manaCost;
+        public float range;
+    }
+
+    [Serializable]
+    public class AbilityStateDto
+    {
+        public AbilityDataDto data;
+        public int level;
+        public int maxLevel;
+    }
+
+    [Serializable]
+    public class AbilitySlots
+    {
+        public AbilityStateDto q;
+        public AbilityStateDto w;
+        public AbilityStateDto e;
+        public AbilityStateDto r;
     }
 
     [Serializable]
