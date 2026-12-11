@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "target": "GameEngine.resolveHit (game/engine.ts)",
+  "timeBase": 1000000,
+  "cases": [
+    {
+      "name": "physical vs armor 100 halves",
+      "base": 1000, "dtype": "PHYSICAL", "allowCrit": false, "evadable": true,
+      "src": {}, "target": { "armor": 100 },
+      "expect": { "damage": 500, "crit": false, "blocked": false, "dodged": false }
+    },
+    {
+      "name": "magical vs mr 100 halves",
+      "base": 1000, "dtype": "MAGICAL", "allowCrit": false, "evadable": true,
+      "src": {}, "target": { "magicResistance": 100 },
+      "expect": { "damage": 500, "crit": false, "blocked": false, "dodged": false }
+    },
+    {
+      "name": "true damage ignores armor",
+      "base": 1000, "dtype": "TRUE", "allowCrit": false, "evadable": true,
+      "src": {}, "target": { "armor": 500, "magicResistance": 500 },
+      "expect": { "damage": 1000, "crit": false, "blocked": false, "dodged": false }
+    },
+    {
+      "name": "block 50 percent",
+      "base": 1000, "dtype": "TRUE", "allowCrit": false, "evadable": true,
+      "src": {}, "target": { "blockUntilOffset": 5000, "blockAmount": 0.5 },
+      "expect": { "damage": 500, "crit": false, "blocked": true, "dodged": false }
+    },
+    {
+      "name": "shield halves after block",
+      "base": 1000, "dtype": "TRUE", "allowCrit": false, "evadable": true,
+      "src": {}, "target": { "blockUntilOffset": 5000, "blockAmount": 0.5, "shieldEndOffset": 5000 },
+      "expect": { "damage": 250, "crit": false, "blocked": true, "dodged": false }
+    },
+    {
+      "name": "full order armor block shield",
+      "base": 1000, "dtype": "PHYSICAL", "allowCrit": false, "evadable": true,
+      "src": {}, "target": { "armor": 100, "blockUntilOffset": 5000, "blockAmount": 0.5, "shieldEndOffset": 5000 },
+      "expect": { "damage": 125, "crit": false, "blocked": true, "dodged": false }
+    },
+    {
+      "name": "dodge phases evadable hit",
+      "base": 1000, "dtype": "PHYSICAL", "allowCrit": false, "evadable": true,
+      "src": {}, "target": { "dodgeEvadeOffset": 5000 },
+      "expect": { "damage": 0, "crit": false, "blocked": false, "dodged": true }
+    },
+    {
+      "name": "dodge does not evade AoE",
+      "base": 1000, "dtype": "PHYSICAL", "allowCrit": false, "evadable": false,
+      "src": {}, "target": { "dodgeEvadeOffset": 5000 },
+      "expect": { "damage": 1000, "crit": false, "blocked": false, "dodged": false }
+    },
+    {
+      "name": "expired block ignored",
+      "base": 1000, "dtype": "TRUE", "allowCrit": false, "evadable": true,
+      "src": {}, "target": { "blockUntilOffset": -1000, "blockAmount": 0.5 },
+      "expect": { "damage": 1000, "crit": false, "blocked": false, "dodged": false }
+    }
+  ]
+}

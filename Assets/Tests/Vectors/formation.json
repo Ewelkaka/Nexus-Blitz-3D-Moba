@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "target": "createMinion wave formation (game/engine.ts): slot offsets + no-overlap invariant",
+  "slots": [
+    { "slot": 0, "lateral": -34, "back": 0 },
+    { "slot": 1, "lateral": 0, "back": 25 },
+    { "slot": 2, "lateral": 34, "back": 25 },
+    { "slot": 3, "lateral": 0, "back": 60 }
+  ],
+  "minionDiameter": 30,
+  "lanes": ["top", "mid", "bottom"],
+  "teams": ["BLUE", "RED"]
+}
