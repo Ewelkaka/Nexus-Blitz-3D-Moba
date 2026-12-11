@@ -149,6 +149,27 @@ namespace AetherGame.Tests.PlayMode
             return null;
         }
 
+        // Stage B3: shared beast meshes import, spawn and glow.
+        [UnityTest]
+        public IEnumerator StageB3_MonsterArtLoads()
+        {
+            var small = MonsterArt.TrySpawn("MONSTER", 20f);
+            var elite = MonsterArt.TrySpawn("MONSTER", 45f);
+            var boss = MonsterArt.TrySpawn("BOSS", 60f);
+            Assert.IsNotNull(small, "small spawns");
+            Assert.IsNotNull(elite, "elite spawns");
+            Assert.IsNotNull(boss, "boss spawns");
+            var bossMesh = boss.GetComponentInChildren<MeshFilter>().sharedMesh;
+            Assert.AreEqual(4, bossMesh.subMeshCount, "boss material slots");
+            var glow = FindNamed(boss, "glow");
+            Assert.IsNotNull(glow, "boss glow found");
+            Assert.IsTrue(glow.IsKeywordEnabled("_EMISSION"), "glow emissive");
+            yield return null;
+            UnityEngine.Object.DestroyImmediate(small);
+            UnityEngine.Object.DestroyImmediate(elite);
+            UnityEngine.Object.DestroyImmediate(boss);
+        }
+
         [UnityTest]
         public IEnumerator Slice_LiveMatch_TwoPlayers()
         {

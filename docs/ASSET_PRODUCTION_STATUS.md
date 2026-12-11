@@ -17,10 +17,15 @@
   authored 1:1 in world units (h 146/350/138), team trim + emissive
   crystal, validated GLBs + Unity OBJs; web keeps procedurals.
 
+## Shipped in Stage B3 (this phase)
+
+- unit-monster-small/large/elite + unit-boss ([raport](STAGE_B3_REPORT.md)):
+  radius-derived variants (20/35/45/60), glow emissive, validated
+  GLBs + Unity OBJs; web keeps rigged boss + SmallBeast.
+
 ## Missing (no files, no placeholders claimed)
 
 - Final tower/nexus/inhibitor art (stylized procedurals hold on web).
-- Boss + jungle monster models for Unity.
 - Siege minion (no sim type; spec-only).
 - Licensed music stems; minion/boss voice sets; zone ambient beds.
 - uGUI art; Unity VFX textures/meshes; Unity audio clips.

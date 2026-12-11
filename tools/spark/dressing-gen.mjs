@@ -396,6 +396,146 @@ export function buildInhibitor() {
   return { materials: STRUCT_MATS, parts };
 }
 
+export const BEAST_MATS = [
+  { name: 'hide', color: [0.25, 0.38, 0.07], rough: 1.0 },
+  { name: 'dark', color: [0.1, 0.18, 0.02], rough: 1.0 },
+  { name: 'bone', color: [0.8, 0.75, 0.64], rough: 0.7 },
+  // Glow (eyes, cracks, crystals) gets emission in Unity. By NAME.
+  { name: 'glow', color: [1.0, 0.35, 0.1], rough: 0.4 },
+];
+
+// Quadruped beast at scale s (s=1 → r20 SMALL footprint, ~31 tall).
+// Matches web SmallBeast proportions (scaled by radius/30 there).
+function buildBeast(s) {
+  const parts = [
+    {
+      name: 'body',
+      geos: [
+        translate(scaleGeo(icosahedron(14 * s, 1), [1, 0.85, 1.15]), [0, 12 * s, 0]),
+        translate(cylinder(3.5 * s, 4.5 * s, 8 * s, 5), [-8 * s, 4 * s, 5 * s]),
+        translate(cylinder(3.5 * s, 4.5 * s, 8 * s, 5), [8 * s, 4 * s, 5 * s]),
+      ],
+      mat: 0,
+    },
+    {
+      name: 'snout',
+      geos: [translate(box(8 * s, 5 * s, 7 * s), [0, 9 * s, 13 * s])],
+      mat: 1,
+    },
+    {
+      name: 'spikes',
+      geos: [
+        translate(cylinder(0.5, 3.5 * s, 10 * s, 5), [0, 26 * s, -3 * s]),
+        translate(rotate(cylinder(0.5, 3 * s, 9 * s, 5), [0.3, 0, 0.35]), [-7 * s, 22 * s, -7 * s]),
+        translate(rotate(cylinder(0.5, 3 * s, 9 * s, 5), [0.3, 0, -0.35]), [7 * s, 22 * s, -7 * s]),
+      ],
+      mat: 2,
+    },
+    {
+      name: 'eyes',
+      geos: [
+        translate(box(2 * s, 2 * s, 1 * s), [-4 * s, 12 * s, 16 * s]),
+        translate(box(2 * s, 2 * s, 1 * s), [4 * s, 12 * s, 16 * s]),
+      ],
+      mat: 3,
+    },
+  ];
+  return { materials: BEAST_MATS, parts };
+}
+
+export function buildMonsterSmall() {
+  return buildBeast(1.0);
+}
+
+export function buildMonsterLarge() {
+  return buildBeast(1.75);
+}
+
+// Elite brute, r45 footprint, ~55 tall, crystal growths on its back.
+export function buildMonsterElite() {
+  const parts = [
+    {
+      name: 'body',
+      geos: [
+        translate(scaleGeo(icosahedron(20, 1), [1.1, 1, 1.25]), [0, 18, 0]),
+        translate(cylinder(5, 6.5, 12, 5), [-11, 6, 6]),
+        translate(cylinder(5, 6.5, 12, 5), [11, 6, 6]),
+      ],
+      mat: 0,
+    },
+    {
+      name: 'jaw',
+      geos: [
+        translate(box(12, 7, 10), [0, 13, 19]),
+        translate(cylinder(1, 3, 14, 5), [-8, 34, 8]),
+        translate(cylinder(1, 3, 14, 5), [8, 34, 8]),
+      ],
+      mat: 1,
+    },
+    {
+      name: 'fangs',
+      geos: [
+        translate(cylinder(0.4, 1.6, 6, 4), [-4, 8, 24]),
+        translate(cylinder(0.4, 1.6, 6, 4), [4, 8, 24]),
+      ],
+      mat: 2,
+    },
+    {
+      name: 'crystals',
+      geos: [
+        translate(octa(7), [0, 45, -4]),
+        translate(octa(5), [-10, 40, -10]),
+        translate(octa(5), [10, 40, -10]),
+      ],
+      mat: 3,
+    },
+  ];
+  return { materials: BEAST_MATS, parts };
+}
+
+// Riftlord brute, r60 footprint, ~185 tall. Neutral (no team colors).
+export function buildBoss() {
+  const parts = [
+    {
+      name: 'legs',
+      geos: [
+        translate(box(24, 60, 24), [-20, 30, 0]),
+        translate(box(24, 60, 24), [20, 30, 0]),
+      ],
+      mat: 1,
+    },
+    {
+      name: 'torso',
+      geos: [
+        translate(scaleGeo(icosahedron(45, 1), [1.2, 1, 1]), [0, 90, 0]),
+        translate(box(18, 70, 18), [-58, 80, 0]),
+        translate(box(18, 70, 18), [58, 80, 0]),
+      ],
+      mat: 0,
+    },
+    {
+      name: 'head',
+      geos: [
+        translate(box(30, 26, 28), [0, 140, 0]),
+        translate(rotate(cylinder(1, 7, 40, 6), [0, 0, 0.5]), [-25, 165, 0]),
+        translate(rotate(cylinder(1, 7, 40, 6), [0, 0, -0.5]), [25, 165, 0]),
+      ],
+      mat: 2,
+    },
+    {
+      name: 'glow',
+      geos: [
+        translate(box(3, 40, 2), [-12, 95, 44]),
+        translate(box(3, 30, 2), [10, 90, 46]),
+        translate(box(6, 4, 2), [-7, 142, 15]),
+        translate(box(6, 4, 2), [7, 142, 15]),
+      ],
+      mat: 3,
+    },
+  ];
+  return { materials: BEAST_MATS, parts };
+}
+
 export function buildRock() {
   const parts = [
     {
@@ -600,6 +740,10 @@ if (invoked) {
     'structure-tower': buildTower(),
     'structure-nexus': buildNexus(),
     'structure-inhibitor': buildInhibitor(),
+    'unit-monster-small': buildMonsterSmall(),
+    'unit-monster-large': buildMonsterLarge(),
+    'unit-monster-elite': buildMonsterElite(),
+    'unit-boss': buildBoss(),
   };
   for (const [id, model] of Object.entries(models)) {
     const tris = model.parts.reduce((n, p) => n + flattenPart(p).tris.length, 0);
