@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aether-rift.local/contracts/v1/match.schema.json",
+  "title": "MatchSummary",
+  "description": "Mirrors GameEngine.getMatchSummary(). v1.",
+  "type": "object",
+  "required": ["winner", "gameState", "durationMs", "blueKills", "redKills", "blueDeaths", "redDeaths", "blueAssists", "redAssists", "blueTowersLost", "redTowersLost", "champions"],
+  "properties": {
+    "winner": { "type": ["string", "null"] },
+    "gameState": { "type": "string" },
+    "durationMs": { "type": "number", "minimum": 0 },
+    "blueKills": { "type": "number", "minimum": 0 },
+    "redKills": { "type": "number", "minimum": 0 },
+    "blueDeaths": { "type": "number", "minimum": 0 },
+    "redDeaths": { "type": "number", "minimum": 0 },
+    "blueAssists": { "type": "number", "minimum": 0 },
+    "redAssists": { "type": "number", "minimum": 0 },
+    "blueTowersLost": { "type": "number", "minimum": 0 },
+    "redTowersLost": { "type": "number", "minimum": 0 },
+    "champions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "team", "kills", "deaths", "assists", "level", "gold"],
+        "properties": {
+          "id": { "type": "string" },
+          "heroId": { "type": "string" },
+          "team": { "type": "string" },
+          "kills": { "type": "number", "minimum": 0 },
+          "deaths": { "type": "number", "minimum": 0 },
+          "assists": { "type": "number", "minimum": 0 },
+          "level": { "type": "number", "minimum": 0 },
+          "gold": { "type": "number", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

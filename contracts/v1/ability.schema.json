@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aether-rift.local/contracts/v1/ability.schema.json",
+  "title": "AbilityData",
+  "description": "Mirrors game/types.ts AbilityData. Slot/type are numeric TS enums on the wire (v2 may stringify). v1.",
+  "type": "object",
+  "required": ["id", "slot", "type", "castTime", "cooldown", "manaCost", "range", "baseValue", "valuePerLevel", "name", "description"],
+  "properties": {
+    "id": { "type": "string" },
+    "slot": { "type": "number" },
+    "type": { "type": "number" },
+    "castTime": { "type": "number", "minimum": 0 },
+    "cooldown": { "type": "number", "minimum": 0 },
+    "manaCost": { "type": "number", "minimum": 0 },
+    "range": { "type": "number", "minimum": 0 },
+    "projectileSpeed": { "type": "number", "minimum": 0 },
+    "radius": { "type": "number", "minimum": 0 },
+    "baseValue": { "type": "number" },
+    "valuePerLevel": { "type": "number" },
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "icon": { "type": "string" }
+  }
+}
