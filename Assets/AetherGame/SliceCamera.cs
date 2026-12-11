@@ -31,6 +31,9 @@ namespace AetherGame
             Vector3 target = me != null && me.pos != null
                 ? new Vector3(me.pos.x, 0f, me.pos.y)
                 : new Vector3(1500f, 0f, 1000f);
+            float[] clamped = NetRules.ClampToArena(target.x, target.z, 250f);
+            target.x = clamped[0];
+            target.z = clamped[1];
             var goal = new Vector3(target.x, 680f * _zoomSm, target.z + 510f * _zoomSm);
             if (!_snapped) {
                 transform.position = goal;

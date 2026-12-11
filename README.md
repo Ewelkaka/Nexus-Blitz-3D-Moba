@@ -33,7 +33,23 @@ as `pre-stitch/contracts/v1/vectors` (copied to `Assets/Tests/Vectors`).
   `GameClient` state machine (connect/hello/identify/lobby/draft/match,
   snapshots, input, rejoin).
 - `Assets/AetherGame/` — entity views, `HeroView` (RFA + Playables),
-  camera, input, arena, IMGUI slice UI, `NetRules` parity mirrors.
+  camera (follow + bounds + zoom), input, arena (borders, bases),
+  IMGUI slice UI (HP/MP, QWER + cooldown sweep, score, minimap, feed),
+  `NetRules` parity mirrors.
+
+## Bone mounts (Unity-side, future equipment)
+
+The RFA rig uses UE naming (`hand_r`, `lowerarm_r`, `upperarm_r`,
+`calf_r`, `spine_03`, `head`, `_l` mirrors). The sword/axe is part of
+the model (Weapon mesh + material). A shield model does NOT ship with
+the pack — browser grafts it procedurally; Unity has no shield mesh yet.
+
+## Asset gaps (honest list)
+
+Present: Valkyrie body + 19 clips, 5 PBR materials, 18 textures.
+Missing: minion/tower/nexus/inhibitor/boss models (primitives used),
+lane meshes, foliage, arena dressing (RFA demo OBJs are untextured
+ProBuilder cubes — deliberately not imported), uGUI art, audio.
 - `Assets/Resources/Heroes/Valkyrie/` — RFA model + clips + materials
   (Asset Store #184801, FREE, Standard EULA).
 - `Assets/Scenes/Slice.unity` — bootstrap scene (in build list).
