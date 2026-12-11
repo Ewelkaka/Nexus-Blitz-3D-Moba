@@ -1,0 +1,44 @@
+# AetherRiftClient — Unity 6.7 slice client (Phase 2)
+
+Native client for Aether Rift. Phase-2 vertical slice: connect to the
+Node.js server (`npm run dev` in `pre-stitch`, port 3000), draft with a
+second player, move / attack / cast, win or lose the match.
+
+## Open
+
+1. Unity Hub → Open → this folder (`AetherRiftClient`). Editor 6000.7.0f1.
+2. First open resolves packages (needs network): Built-in modules +
+   `com.unity.test-framework` (ships with the editor, see BuiltInPackages).
+3. Open scene `Assets/Scenes/Slice.unity`, press Play.
+
+## Play the slice (needs 2 players)
+
+1. Start the backend: `npm run dev` in `pre-stitch`.
+2. Play the Unity scene → Connect (IMGUI panel, top-left).
+3. Join the shown lobby code from the BROWSER client as player 2.
+4. Both pick heroes → Ready → match starts.
+5. Controls: RMB attack-move, Q/W/E/R abilities, Shift dodge, S stop,
+   wheel zoom. Local Valkyrie uses the real RFA model; other units are
+   programmer-art primitives (documented placeholder, not final art).
+
+## Parity tests
+
+Unity → Window → General → Test Runner → EditMode → Run All.
+`Assets/Tests/ContractParityTests.cs` executes the same golden vectors
+as `pre-stitch/contracts/v1/vectors` (copied to `Assets/Tests/Vectors`).
+
+## Layout
+
+- `Assets/AetherNet/` — protocol DTOs, Engine.IO/Socket.IO transport,
+  `GameClient` state machine (connect/hello/identify/lobby/draft/match,
+  snapshots, input, rejoin).
+- `Assets/AetherGame/` — entity views, `HeroView` (RFA + Playables),
+  camera, input, arena, IMGUI slice UI, `NetRules` parity mirrors.
+- `Assets/Resources/Heroes/Valkyrie/` — RFA model + clips + materials
+  (Asset Store #184801, FREE, Standard EULA).
+- `Assets/Scenes/Slice.unity` — bootstrap scene (in build list).
+
+## Not in the slice (later phases)
+
+Final UI (uGUI), HUD bars, shop/inventory UI, audio, touch input,
+player builds, URP. See `pre-stitch/docs/MIGRATION_ROADMAP.md`.

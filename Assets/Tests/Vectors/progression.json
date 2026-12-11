@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "target": "game/progression.ts (PROGRESSION, growthFor, xpForKill)",
+  "maxLevel": 18,
+  "xpForNextLevel": [
+    { "level": 1, "xp": 380 },
+    { "level": 5, "xp": 780 },
+    { "level": 10, "xp": 1280 },
+    { "level": 17, "xp": 1980 }
+  ],
+  "ultLevels": [6, 11, 16],
+  "xpTable": { "CHAMPION": 200, "TOWER": 300, "ASSIST": 100, "TOWER_TEAM": 100, "MINION": 50 },
+  "growth": [
+    { "class": "Warrior", "hp": 100, "mana": 40, "ad": 4, "as": 0.02, "armor": 2, "mr": 2, "ap": 0 },
+    { "class": "Mage", "hp": 80, "mana": 60, "ad": 3, "as": 0.02, "armor": 2, "mr": 2, "ap": 5 },
+    { "class": "Tank", "hp": 140, "mana": 40, "ad": 3, "as": 0.02, "armor": 4, "mr": 3, "ap": 0 }
+  ],
+  "xpForKill": { "CHAMPION": 200, "TOWER": 300, "MINION": 50 }
+}
