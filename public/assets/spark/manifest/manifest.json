@@ -74,6 +74,48 @@
         "minCombatOk": false
       },
       "importedAt": "2026-12-11T21:35:04.752Z"
+    },
+    {
+      "id": "unit-minion-melee",
+      "name": "unit-minion-melee",
+      "category": "units",
+      "path": "assets/spark/imported/unit-minion-melee.glb",
+      "format": "glb",
+      "bytes": 17244,
+      "materials": 4,
+      "skeleton": null,
+      "animations": [],
+      "textures": 0,
+      "status": "validated",
+      "issues": [],
+      "rigCompat": {
+        "mountBonesOk": true,
+        "missingBones": [],
+        "missingClips": [],
+        "minCombatOk": false
+      },
+      "importedAt": "2026-12-11T22:23:59.105Z"
+    },
+    {
+      "id": "unit-minion-ranged",
+      "name": "unit-minion-ranged",
+      "category": "units",
+      "path": "assets/spark/imported/unit-minion-ranged.glb",
+      "format": "glb",
+      "bytes": 11704,
+      "materials": 4,
+      "skeleton": null,
+      "animations": [],
+      "textures": 0,
+      "status": "validated",
+      "issues": [],
+      "rigCompat": {
+        "mountBonesOk": true,
+        "missingBones": [],
+        "missingClips": [],
+        "minCombatOk": false
+      },
+      "importedAt": "2026-12-11T22:23:59.292Z"
     }
   ]
 }
