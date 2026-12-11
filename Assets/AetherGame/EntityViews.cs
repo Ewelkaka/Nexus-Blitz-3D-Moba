@@ -97,6 +97,17 @@ namespace AetherGame
                     return minion;
                 }
             }
+            if (e.type == "TOWER" || e.type == "NEXUS" || e.type == "INHIBITOR") {
+                // Stage-B2 shared meshes; primitive fallback below when missing.
+                var structure = StructureArt.TrySpawn(e.type, e.team);
+                if (structure != null) {
+                    structure.name = e.type + ":" + e.id;
+                    var sstart = new Vector3(e.pos != null ? e.pos.x : 0f, 0f, e.pos != null ? e.pos.y : 0f);
+                    structure.transform.position = sstart;
+                    _serverPos[e.id] = sstart;
+                    return structure;
+                }
+            }
             if (e.type == "TERRAIN") {
                 // Stage-A shared meshes; cube fallback below when missing.
                 var art = TerrainArt.TrySpawn(e.terrainType, e.radius);

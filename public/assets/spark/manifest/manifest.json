@@ -116,6 +116,69 @@
         "minCombatOk": false
       },
       "importedAt": "2026-12-11T22:23:59.292Z"
+    },
+    {
+      "id": "structure-tower",
+      "name": "structure-tower",
+      "category": "structures",
+      "path": "assets/spark/imported/structure-tower.glb",
+      "format": "glb",
+      "bytes": 24020,
+      "materials": 4,
+      "skeleton": null,
+      "animations": [],
+      "textures": 0,
+      "status": "validated",
+      "issues": [],
+      "rigCompat": {
+        "mountBonesOk": true,
+        "missingBones": [],
+        "missingClips": [],
+        "minCombatOk": false
+      },
+      "importedAt": "2026-12-11T23:30:36.346Z"
+    },
+    {
+      "id": "structure-nexus",
+      "name": "structure-nexus",
+      "category": "structures",
+      "path": "assets/spark/imported/structure-nexus.glb",
+      "format": "glb",
+      "bytes": 27728,
+      "materials": 4,
+      "skeleton": null,
+      "animations": [],
+      "textures": 0,
+      "status": "validated",
+      "issues": [],
+      "rigCompat": {
+        "mountBonesOk": true,
+        "missingBones": [],
+        "missingClips": [],
+        "minCombatOk": false
+      },
+      "importedAt": "2026-12-11T23:30:36.520Z"
+    },
+    {
+      "id": "structure-inhibitor",
+      "name": "structure-inhibitor",
+      "category": "structures",
+      "path": "assets/spark/imported/structure-inhibitor.glb",
+      "format": "glb",
+      "bytes": 13216,
+      "materials": 4,
+      "skeleton": null,
+      "animations": [],
+      "textures": 0,
+      "status": "validated",
+      "issues": [],
+      "rigCompat": {
+        "mountBonesOk": true,
+        "missingBones": [],
+        "missingClips": [],
+        "minCombatOk": false
+      },
+      "importedAt": "2026-12-11T23:30:36.708Z"
     }
   ]
 }

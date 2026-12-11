@@ -150,6 +150,19 @@ export function box(w, h, d) {
   return { verts, faces };
 }
 
+// Octahedron (crystals), radius r, centered at origin.
+export function octa(r) {
+  const T = [0, r, 0]; const B = [0, -r, 0];
+  const E1 = [r, 0, 0]; const E2 = [0, 0, r];
+  const E3 = [-r, 0, 0]; const E4 = [0, 0, -r];
+  const verts = [T, B, E1, E2, E3, E4];
+  const faces = [
+    [0, 3, 2], [0, 4, 3], [0, 5, 4], [0, 2, 5], // top
+    [1, 2, 3], [1, 3, 4], [1, 4, 5], [1, 5, 2], // bottom
+  ];
+  return { verts, faces };
+}
+
 // ---------------------------------------------------------------- models
 // Part: { name, geo, mat }. Material: { name, color:[r,g,b], rough }.
 
@@ -272,6 +285,115 @@ export function buildMinionRanged() {
     },
   ];
   return { materials: MINION_MATS, parts };
+}
+
+export const STRUCT_MATS = [
+  { name: 'stone', color: [0.29, 0.33, 0.44], rough: 0.9 },
+  { name: 'darkmetal', color: [0.15, 0.18, 0.26], rough: 0.5 },
+  // Trim + crystal are tinted per-team at spawn (Unity). Crystal also
+  // gets emission there. Identified by NAME, not slot order.
+  { name: 'trim', color: [0.9, 0.9, 0.9], rough: 0.8 },
+  { name: 'crystal', color: [0.75, 0.9, 1.0], rough: 0.2 },
+];
+
+// Tower, r=50 sim footprint, ~146 tall (matches web TowerModel).
+export function buildTower() {
+  const parts = [
+    {
+      name: 'base',
+      geos: [
+        translate(cylinder(56, 68, 18, 10), [0, 9, 0]),
+        translate(cylinder(38, 50, 74, 10), [0, 55, 0]),
+      ],
+      mat: 0,
+    },
+    {
+      name: 'crown',
+      geos: [
+        translate(cylinder(54, 54, 10, 10), [0, 96, 0]),
+        translate(cylinder(40, 44, 8, 8), [0, 104, 0]),
+        translate(cylinder(2, 58, 34, 8), [0, 117, 0]),
+      ],
+      mat: 1,
+    },
+    {
+      name: 'trim',
+      geos: [
+        translate(cylinder(52, 52, 3, 10), [0, 20, 0]),
+        translate(cylinder(42, 42, 3, 10), [0, 62, 0]),
+      ],
+      mat: 2,
+    },
+    { name: 'crystal', geos: [translate(octa(16), [0, 130, 0])], mat: 3 },
+  ];
+  return { materials: STRUCT_MATS, parts };
+}
+
+// Nexus, r=80 sim footprint, beam to ~350 (matches web NexusModel).
+export function buildNexus() {
+  const px = [-78, 78];
+  const pylonGeos = [];
+  const bandGeos = [];
+  const tipGeos = [];
+  for (const x of px) for (const z of px) {
+    pylonGeos.push(translate(box(12, 56, 12), [x, 28, z]));
+    bandGeos.push(translate(box(14, 4, 14), [x, 40, z]));
+    tipGeos.push(translate(box(6, 6, 6), [x, 60, z]));
+  }
+  const parts = [
+    {
+      name: 'dais',
+      geos: [
+        translate(cylinder(88, 104, 16, 12), [0, 8, 0]),
+        translate(cylinder(60, 74, 22, 10), [0, 27, 0]),
+      ],
+      mat: 0,
+    },
+    { name: 'pylons', geos: pylonGeos, mat: 1 },
+    {
+      name: 'trim',
+      geos: [...bandGeos, translate(cylinder(105, 105, 4, 12), [0, 16, 0])],
+      mat: 2,
+    },
+    {
+      name: 'crystal',
+      geos: [
+        translate(scaleGeo(octa(52), [1, 1.45, 1]), [0, 100, 0]),
+        translate(cylinder(26, 40, 320, 8), [0, 190, 0]),
+        ...tipGeos,
+      ],
+      mat: 3,
+    },
+  ];
+  return { materials: STRUCT_MATS, parts };
+}
+
+// Inhibitor, r=60 sim footprint, ~138 tall (matches web InhibitorModel).
+export function buildInhibitor() {
+  const parts = [
+    {
+      name: 'base',
+      geos: [
+        translate(cylinder(51, 63, 14, 10), [0, 7, 0]),
+        translate(box(90, 10, 90), [0, 19, 0]),
+      ],
+      mat: 0,
+    },
+    {
+      name: 'trim',
+      geos: [
+        translate(cylinder(43, 43, 3, 10), [0, 30, 0]),
+        translate(cylinder(30, 30, 2, 10), [0, 30.5, 0]),
+      ],
+      mat: 2,
+    },
+    {
+      name: 'crystal',
+      geos: [translate(scaleGeo(octa(30), [1, 1.6, 1]), [0, 90, 0])],
+      mat: 3,
+    },
+  ];
+  return { materials: STRUCT_MATS, parts };
 }
 
 export function buildRock() {
@@ -475,6 +597,9 @@ if (invoked) {
     'env-rock': buildRock(),
     'unit-minion-melee': buildMinionMelee(),
     'unit-minion-ranged': buildMinionRanged(),
+    'structure-tower': buildTower(),
+    'structure-nexus': buildNexus(),
+    'structure-inhibitor': buildInhibitor(),
   };
   for (const [id, model] of Object.entries(models)) {
     const tris = model.parts.reduce((n, p) => n + flattenPart(p).tris.length, 0);

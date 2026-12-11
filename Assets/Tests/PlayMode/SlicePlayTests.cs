@@ -115,6 +115,40 @@ namespace AetherGame.Tests.PlayMode
             return null;
         }
 
+        // Stage B2: shared structure meshes import, spawn and tint.
+        [UnityTest]
+        public IEnumerator StageB2_StructureArtLoads()
+        {
+            var tower = StructureArt.TrySpawn("TOWER", "BLUE");
+            var nexus = StructureArt.TrySpawn("NEXUS", "RED");
+            var inhib = StructureArt.TrySpawn("INHIBITOR", "BLUE");
+            Assert.IsNotNull(tower, "tower spawns");
+            Assert.IsNotNull(nexus, "nexus spawns");
+            Assert.IsNotNull(inhib, "inhibitor spawns");
+            var towerMesh = tower.GetComponentInChildren<MeshFilter>().sharedMesh;
+            Assert.AreEqual(4, towerMesh.subMeshCount, "tower material slots");
+            var trim = FindNamed(tower, "trim");
+            Assert.IsNotNull(trim, "tower trim found");
+            Assert.AreEqual(new Color(0.23f, 0.51f, 0.96f), trim.color, "blue trim");
+            var crystal = FindNamed(nexus, "crystal");
+            Assert.IsNotNull(crystal, "nexus crystal found");
+            Assert.AreEqual(new Color(1f, 0.45f, 0.4f), crystal.color, "red crystal");
+            Assert.IsTrue(crystal.IsKeywordEnabled("_EMISSION"), "crystal emissive");
+            yield return null;
+            UnityEngine.Object.DestroyImmediate(tower);
+            UnityEngine.Object.DestroyImmediate(nexus);
+            UnityEngine.Object.DestroyImmediate(inhib);
+        }
+
+        private static Material FindNamed(GameObject go, string prefix)
+        {
+            var rend = go.GetComponentInChildren<MeshRenderer>();
+            foreach (var m in rend.materials) {
+                if (m != null && m.name.StartsWith(prefix)) return m;
+            }
+            return null;
+        }
+
         [UnityTest]
         public IEnumerator Slice_LiveMatch_TwoPlayers()
         {
