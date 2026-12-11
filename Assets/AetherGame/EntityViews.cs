@@ -86,6 +86,17 @@ namespace AetherGame
                 var hero = HeroView.TrySpawn(e);
                 if (hero != null) return hero;
             }
+            if (e.type == "TERRAIN") {
+                // Stage-A shared meshes; cube fallback below when missing.
+                var art = TerrainArt.TrySpawn(e.terrainType, e.radius);
+                if (art != null) {
+                    art.name = e.type + ":" + e.id;
+                    var astart = new Vector3(e.pos != null ? e.pos.x : 0f, 0f, e.pos != null ? e.pos.y : 0f);
+                    art.transform.position = astart;
+                    _serverPos[e.id] = astart;
+                    return art;
+                }
+            }
             PrimitiveType prim = PrimitiveType.Capsule;
             float s = 1f;
             float y = 1f;
