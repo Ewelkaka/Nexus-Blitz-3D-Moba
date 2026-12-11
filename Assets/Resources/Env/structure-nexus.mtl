@@ -1,0 +1,19 @@
+newmtl stone
+Kd 0.2900 0.3300 0.4400
+Ns 10.0000
+illum 2
+
+newmtl darkmetal
+Kd 0.1500 0.1800 0.2600
+Ns 10.0000
+illum 2
+
+newmtl trim
+Kd 0.9000 0.9000 0.9000
+Ns 10.0000
+illum 2
+
+newmtl crystal
+Kd 0.7500 0.9000 1.0000
+Ns 10.0000
+illum 2

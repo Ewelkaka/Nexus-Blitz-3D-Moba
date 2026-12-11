@@ -54,6 +54,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\AetherGame\SliceArena.cs" />
+    <Compile Include="Assets\AetherGame\StructureArt.cs" />
     <Compile Include="Assets\AetherGame\EntityViews.cs" />
     <Compile Include="Assets\AetherGame\NetRules.cs" />
     <Compile Include="Assets\AetherGame\SliceCamera.cs" />
