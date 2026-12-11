@@ -59,6 +59,7 @@
     <Compile Include="Assets\AetherGame\SliceCamera.cs" />
     <Compile Include="Assets\AetherGame\HeroView.cs" />
     <Compile Include="Assets\AetherGame\LocalInput.cs" />
+    <Compile Include="Assets\AetherGame\TerrainArt.cs" />
     <Compile Include="Assets\AetherGame\SliceUI.cs" />
   </ItemGroup>
   <ItemGroup>

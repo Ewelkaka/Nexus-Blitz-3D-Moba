@@ -65,6 +65,8 @@ namespace AetherNet
         public double lastAttackTime;
         public double lastDamageTime;
         public string minionType;
+        public string terrainType;
+        public float radius;
         public int kills;
         public int deaths;
         public int assists;

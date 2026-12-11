@@ -52,6 +52,39 @@ namespace AetherGame.Tests.PlayMode
             UnityEngine.Object.DestroyImmediate(clientGo);
         }
 
+        // Stage A: shared authored dressing imports and instantiates.
+        // No backend needed (pure Resources + TerrainArt).
+        [UnityTest]
+        public IEnumerator StageA_TerrainArtLoads()
+        {
+            var treePrefab = Resources.Load<GameObject>("Env/env-tree");
+            var rockPrefab = Resources.Load<GameObject>("Env/env-rock");
+            var ground = Resources.Load<Texture2D>("Env/ground-stageA");
+            Assert.IsNotNull(treePrefab, "env-tree imports");
+            Assert.IsNotNull(rockPrefab, "env-rock imports");
+            Assert.IsNotNull(ground, "ground-stageA imports");
+            Assert.AreEqual(2048, ground.width, "ground width");
+            Assert.AreEqual(1024, ground.height, "ground height");
+
+            var tree = TerrainArt.TrySpawn("TREE", 30f);
+            Assert.IsNotNull(tree, "tree spawns");
+            Assert.AreEqual(Vector3.one, tree.transform.localScale, "tree unit scale");
+            // Unity merges OBJ objects into one mesh; materials survive as
+            // submeshes (bark + 2 leaf tones).
+            var treeMesh = tree.GetComponentInChildren<MeshFilter>().sharedMesh;
+            Assert.IsNotNull(treeMesh, "tree mesh");
+            Assert.AreEqual(3, treeMesh.subMeshCount, "tree material slots");
+
+            var rock = TerrainArt.TrySpawn("ROCK", 40f);
+            Assert.IsNotNull(rock, "rock spawns");
+            Assert.AreEqual(new Vector3(40f, 40f, 40f), rock.transform.localScale, "rock scaled");
+            yield return null;
+
+            Assert.IsNull(TerrainArt.TrySpawn("RIVER", 10f), "unknown keeps fallback");
+            UnityEngine.Object.DestroyImmediate(tree);
+            UnityEngine.Object.DestroyImmediate(rock);
+        }
+
         [UnityTest]
         public IEnumerator Slice_LiveMatch_TwoPlayers()
         {

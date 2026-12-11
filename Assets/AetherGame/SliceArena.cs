@@ -8,15 +8,39 @@ namespace AetherGame
     {
         private void Awake()
         {
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Ground";
+            // Stage-A: custom ground quad with explicit UVs (world-mapped,
+            // uv=(x/3000, y/2000)) textured by the lane-data bake
+            // (tools/spark/ground-bake.mjs). Flat-color fallback included.
+            var ground = new GameObject("Ground");
             ground.transform.SetParent(transform, false);
-            ground.transform.localScale = new Vector3(300f, 1f, 200f);
-            ground.transform.position = new Vector3(1500f, 0f, 1000f);
+            var mesh = new Mesh();
+            mesh.vertices = new Vector3[] {
+                new Vector3(0f, 0f, 0f),
+                new Vector3(3000f, 0f, 0f),
+                new Vector3(0f, 0f, 2000f),
+                new Vector3(3000f, 0f, 2000f),
+            };
+            mesh.uv = new Vector2[] {
+                new Vector2(0f, 0f),
+                new Vector2(1f, 0f),
+                new Vector2(0f, 1f),
+                new Vector2(1f, 1f),
+            };
+            mesh.triangles = new int[] { 0, 2, 1, 2, 3, 1 };
+            mesh.normals = new Vector3[] {
+                Vector3.up, Vector3.up, Vector3.up, Vector3.up,
+            };
+            var filter = ground.AddComponent<MeshFilter>();
+            filter.mesh = mesh;
+            var rend = ground.AddComponent<MeshRenderer>();
             var mat = new Material(Shader.Find("Standard")) { color = new Color(0.07f, 0.09f, 0.14f) };
             mat.SetFloat("_Glossiness", 0f);
-            var rend = ground.GetComponent<Renderer>();
-            if (rend != null) rend.material = mat;
+            var baked = Resources.Load<Texture2D>("Env/ground-stageA");
+            if (baked != null) {
+                mat.mainTexture = baked;
+                mat.color = Color.white;
+            }
+            rend.material = mat;
 
             var mid = GameObject.CreatePrimitive(PrimitiveType.Cube);
             mid.name = "MidLine";
