@@ -56,6 +56,7 @@
     <Compile Include="Assets\Tests\PlayMode\ShopUiTests.cs" />
     <Compile Include="Assets\Tests\PlayMode\UiPanelTests.cs" />
     <Compile Include="Assets\Tests\PlayMode\SlicePlayTests.cs" />
+    <Compile Include="Assets\Tests\PlayMode\ShopLiveD4Tests.cs" />
     <Compile Include="Assets\Tests\PlayMode\ShopLiveTests.cs" />
   </ItemGroup>
   <ItemGroup>

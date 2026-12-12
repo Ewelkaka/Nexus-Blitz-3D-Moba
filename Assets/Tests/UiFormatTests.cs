@@ -31,13 +31,13 @@ namespace AetherGame.Tests
         }
 
         [Test]
-        public void Cooldown_MatchesImguiSweep()
+        public void Cooldown_UsesServerMilliseconds()
         {
-            // sent at t=10, total 4s, now t=11 → 3/4 remaining.
-            Assert.AreEqual(0.75f, UI.UiFormat.CdFraction(10f, 4f, 11f), 0.001f);
-            Assert.AreEqual(0f, UI.UiFormat.CdFraction(10f, 4f, 15f));
+            // sent at t=10s, total 4000ms, now t=11s → 3/4 remaining.
+            Assert.AreEqual(0.75f, UI.UiFormat.CdFraction(10f, 4000f, 11f), 0.001f);
+            Assert.AreEqual(0f, UI.UiFormat.CdFraction(10f, 4000f, 15f));
             Assert.AreEqual(0f, UI.UiFormat.CdFraction(0f, 0f, 11f));
-            Assert.AreEqual("3.0s", UI.UiFormat.CdText(0.75f, 4f));
+            Assert.AreEqual("3.0s", UI.UiFormat.CdText(0.75f, 4000f));
             Assert.AreEqual("", UI.UiFormat.CdText(0f, 4f));
         }
 

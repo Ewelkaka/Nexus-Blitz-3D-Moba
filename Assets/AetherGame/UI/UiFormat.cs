@@ -33,19 +33,21 @@ namespace AetherGame.UI
             return $"{heroId} lv{level}  K/D/A {Kda(k, d, a)}  SP:{sp}";
         }
 
-        // Remaining cooldown fraction 1→0 (matches SliceUI sweep).
-        public static float CdFraction(float sentAt, float total, float now)
+        // Remaining cooldown fraction 1→0. Server cooldowns are
+        // MILLISECONDS (web divides by 1000); sent/now are client seconds.
+        // (The old IMGUI sweep mixed the two and never visibly moved.)
+        public static float CdFraction(float sentSec, float totalMs, float nowSec)
         {
-            if (total <= 0f) return 0f;
-            return Mathf.Clamp01(1f - (now - sentAt) / total);
+            if (totalMs <= 0f) return 0f;
+            return Mathf.Clamp01(1f - (nowSec - sentSec) * 1000f / totalMs);
         }
 
-        public static string CdText(float frac, float total)
+        public static string CdText(float frac, float totalMs)
         {
             // Invariant decimal point (locales like pl-PL print "3,0s").
-            return frac > 0f
-                ? (frac * total).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "s"
-                : "";
+            if (frac <= 0f) return "";
+            float secs = frac * totalMs / 1000f;
+            return secs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "s";
         }
 
         public static void TeamScore(IEnumerable<AetherNet.EntityDto> entities, out int blue, out int red)

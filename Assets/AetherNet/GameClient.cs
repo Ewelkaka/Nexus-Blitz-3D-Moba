@@ -26,6 +26,7 @@ namespace AetherNet
         [Header("Server")]
         public string host = "127.0.0.1";
         public int port = 3000;
+        public int startingGold = 500;
 
         public ClientPhase Phase { get; private set; } = ClientPhase.Disconnected;
         public string Status { get; private set; } = "idle";
@@ -225,7 +226,11 @@ namespace AetherNet
             }
             if (Phase == ClientPhase.Connecting) {
                 Status = "lobby…";
-                _net.Emit("create_lobby", "{\"playerName\":\"Unity\",\"mode\":\"NORMAL\"}");
+                // CUSTOM lobbies accept 500/1000/2000 starting gold (server
+                // validates; anything else falls back to 500 there too).
+                string mode = startingGold == 500 ? "NORMAL" : "CUSTOM";
+                _net.Emit("create_lobby", "{\"playerName\":\"Unity\",\"mode\":\"" + mode
+                    + "\",\"startingGold\":" + startingGold + "}");
             }
         }
 
