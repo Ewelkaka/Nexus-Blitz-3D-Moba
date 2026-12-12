@@ -59,6 +59,7 @@
     <Compile Include="Assets\Tests\UiFormatTests.cs" />
     <Compile Include="Assets\Tests\TerrainArtTests.cs" />
     <Compile Include="Assets\Tests\StructureArtTests.cs" />
+    <Compile Include="Assets\Tests\ShopClientTests.cs" />
     <Compile Include="Assets\Tests\ContractParityTests.cs" />
   </ItemGroup>
   <ItemGroup>

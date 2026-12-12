@@ -54,6 +54,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\AetherGame\SliceArena.cs" />
+    <Compile Include="Assets\AetherGame\UI\WardController.cs" />
     <Compile Include="Assets\AetherGame\UI\HudController.cs" />
     <Compile Include="Assets\AetherGame\UI\DeviceTierUIController.cs" />
     <Compile Include="Assets\AetherGame\UI\KillFeedController.cs" />
@@ -69,6 +70,7 @@
     <Compile Include="Assets\AetherGame\SliceCamera.cs" />
     <Compile Include="Assets\AetherGame\UI\StartPanelController.cs" />
     <Compile Include="Assets\AetherGame\HeroView.cs" />
+    <Compile Include="Assets\AetherGame\ShopCatalog.cs" />
     <Compile Include="Assets\AetherGame\LocalInput.cs" />
     <Compile Include="Assets\AetherGame\UI\UIManager.cs" />
     <Compile Include="Assets\AetherGame\TerrainArt.cs" />
@@ -78,6 +80,7 @@
     <Compile Include="Assets\AetherGame\UI\AbilityBarController.cs" />
     <Compile Include="Assets\AetherGame\MinionArt.cs" />
     <Compile Include="Assets\AetherGame\GovernorCore.cs" />
+    <Compile Include="Assets\AetherGame\UI\ShopController.cs" />
     <Compile Include="Assets\AetherGame\UI\UiTheme.cs" />
     <Compile Include="Assets\AetherGame\MonsterArt.cs" />
     <Compile Include="Assets\AetherGame\DeviceTierManager.cs" />

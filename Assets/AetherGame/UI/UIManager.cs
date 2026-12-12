@@ -20,6 +20,8 @@ namespace AetherGame.UI
         private MinimapController _minimap;
         private ScoreboardController _scoreboard;
         private PauseMenuController _pause;
+        private ShopController _shop;
+        private WardController _ward;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Bootstrap()
@@ -102,6 +104,16 @@ namespace AetherGame.UI
             var pauseGo = StretchContainer(canvasGo.transform, "Pause");
             _pause = pauseGo.AddComponent<PauseMenuController>();
             _pause.Build(pauseGo.transform);
+
+            var shopGo = StretchContainer(canvasGo.transform, "Shop");
+            _shop = shopGo.AddComponent<ShopController>();
+            _shop.Build(shopGo.transform);
+            _hud.Shop = _shop;
+
+            var wardGo = new GameObject("WardLogic");
+            wardGo.transform.SetParent(hudGo.transform, false);
+            _ward = wardGo.AddComponent<WardController>();
+            _ward.Build(hudGo.transform, new Vector2(220f, 62f));
         }
 
         private void OnSnapshots()
@@ -145,9 +157,14 @@ namespace AetherGame.UI
             _draft.Refresh(client);
             if (_hud.gameObject.activeSelf) {
                 _hud.Refresh(client);
-                _minimap.Refresh(client.Entities.Values, client.MyEntityId);
+                var me = client.MyEntity();
+                _ward.Refresh(me);
+                _minimap.Refresh(client.Entities.Values, client.MyEntityId, client.Wards);
                 _scoreboard.Refresh(client.Entities.Values);
+                if (_shop.IsOpen) _shop.Refresh(me);
             }
+            bool inGameNow = client.Phase == AetherNet.ClientPhase.InGame;
+            if (!inGameNow && _shop.IsOpen) _shop.SetOpen(false);
             RefreshEndState(client);
         }
 

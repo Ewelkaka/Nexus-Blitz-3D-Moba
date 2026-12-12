@@ -67,6 +67,11 @@ namespace AetherNet
         public string minionType;
         public string terrainType;
         public float radius;
+        public int gold;
+        public int xp;
+        public ItemDto[] items;
+        public double[] itemCooldowns;
+        public double wardReadyAt;
         public int kills;
         public int deaths;
         public int assists;
@@ -77,6 +82,7 @@ namespace AetherNet
     [Serializable]
     public class AbilityDataDto
     {
+        public string id;
         public float cooldown;
         public float manaCost;
         public float range;
@@ -100,9 +106,68 @@ namespace AetherNet
     }
 
     [Serializable]
+    public class ItemStatsDto
+    {
+        public float damage;
+        public float health;
+        public float cooldownReduction;
+        public float moveSpeed;
+        public float abilityPower;
+        public float attackSpeed;
+        public float armor;
+        public float magicResistance;
+        public float maxMana;
+        public float critChance;
+        public float critDamage;
+        public float healthRegen;
+        public float manaRegen;
+    }
+
+    [Serializable]
+    public class ItemActiveDto
+    {
+        public string name;
+        public string description;
+        public string effect;
+        public float value;
+        public float duration;
+        public float radius;
+        public float cooldown;
+    }
+
+    [Serializable]
+    public class ItemDto
+    {
+        public string id;
+        public string name;
+        public string description;
+        public string icon;
+        public int cost;
+        public string category;
+        public string tier;
+        public ItemStatsDto stats;
+        public string[] buildsFrom;
+        public bool unique;
+        public ItemActiveDto active;
+    }
+
+    [Serializable]
+    public class WardDto
+    {
+        public string id;
+        public float x;
+        public float y;
+        public string team;
+        public string fromId;
+        public double placedAt;
+        public double expiresAt;
+    }
+
+    [Serializable]
     public class SnapshotData
     {
         public EntityDto[] entities;
+        public WardDto[] wards;
         public string gameState;
     }
 
@@ -120,6 +185,9 @@ namespace AetherNet
         public float x;
         public float y;
         public bool isWorld = true;
+        public string itemId;
+        public int itemIndex;
+        public int slot;
     }
 
     [Serializable]

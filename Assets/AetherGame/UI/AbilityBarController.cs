@@ -18,6 +18,7 @@ namespace AetherGame.UI
             public Text cdLabel;
             public Image sweep;
             public Image bg;
+            public Button plus;
             public string lastLevel = "";
             public string lastCost = "";
             public string lastCd = "";
@@ -26,6 +27,16 @@ namespace AetherGame.UI
 
         private readonly List<Slot> _slots = new List<Slot>();
         private static readonly string[] Keys = { "q", "w", "e", "r" };
+        private System.Action<string> _onUpgrade;
+        private readonly Dictionary<string, string> _abilityIds = new Dictionary<string, string>();
+
+        // Server matches upgrades by ability data id (e.g. "valk_q"),
+        // never by slot letter. No id → no upgrade button (honest).
+        private string UpgradeIdFor(string slotKey)
+        {
+            if (_abilityIds.TryGetValue(slotKey, out var id)) return id;
+            return "";
+        }
 
         public void Build(Transform parent)
         {
@@ -62,9 +73,20 @@ namespace AetherGame.UI
                 crt.anchorMax = new Vector2(1f, 1f);
                 crt.offsetMin = new Vector2(0f, -18f);
                 crt.offsetMax = new Vector2(0f, -2f);
-                _slots.Add(new Slot {
+                string slotKey = key;
+            var plus = UiTheme.Button(cell.transform, "Plus", "+", () => {
+                    if (_onUpgrade != null) _onUpgrade(UpgradeIdFor(slotKey));
+                });
+            var prt = plus.GetComponent<RectTransform>();
+            prt.anchorMin = new Vector2(1f, 1f);
+            prt.anchorMax = new Vector2(1f, 1f);
+            prt.offsetMin = new Vector2(-26f, -26f);
+            prt.offsetMax = new Vector2(-2f, -2f);
+            plus.gameObject.SetActive(false);
+            _slots.Add(new Slot {
                     key = key, keyLabel = keyLabel, levelLabel = levelLabel,
                     costLabel = costLabel, cdLabel = cdLabel, sweep = sweep, bg = bg,
+                    plus = plus,
                 });
             }
         }
@@ -78,9 +100,12 @@ namespace AetherGame.UI
         }
 
         // mana: hero mana pool; lastCastAt: client prediction map; now: unscaled time.
+        // skillPoints>0 shows [+] on upgradeable slots (level<max); server confirms.
         public void Refresh(AetherNet.AbilitySlots slots, float mana,
-            Dictionary<string, float> lastCastAt, float now)
+            Dictionary<string, float> lastCastAt, float now,
+            int skillPoints = 0, System.Action<string> onUpgrade = null)
         {
+            _onUpgrade = onUpgrade ?? _onUpgrade;
             var states = new AetherNet.AbilityStateDto[] {
                 slots?.q, slots?.w, slots?.e, slots?.r,
             };
@@ -105,6 +130,14 @@ namespace AetherGame.UI
                 bool usable = ab != null && ab.level > 0 && (ab.data == null || mana >= ab.data.manaCost);
                 s.bg.color = usable ? UiTheme.PanelLight : new Color(0.05f, 0.06f, 0.1f);
                 s.keyLabel.color = usable ? UiTheme.Gold : UiTheme.Dim;
+                if (ab?.data != null && !string.IsNullOrEmpty(ab.data.id)) {
+                    _abilityIds[s.key] = ab.data.id;
+                }
+                bool canUp = ab != null && ab.data != null && !string.IsNullOrEmpty(ab.data.id)
+                    && skillPoints > 0 && ab.level < ab.maxLevel && _onUpgrade != null;
+                if (s.plus != null && s.plus.gameObject.activeSelf != canUp) {
+                    s.plus.gameObject.SetActive(canUp);
+                }
             }
         }
     }

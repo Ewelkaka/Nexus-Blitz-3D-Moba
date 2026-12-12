@@ -271,6 +271,8 @@ namespace AetherNet
             }
         }
 
+        public readonly List<WardDto> Wards = new List<WardDto>();
+
         private void OnSnapshot(string json)
         {
             LastSnapshotJson = json;
@@ -279,6 +281,12 @@ namespace AetherNet
             Entities.Clear();
             foreach (var e in snap.entities) {
                 if (e != null && !string.IsNullOrEmpty(e.id)) Entities[e.id] = e;
+            }
+            Wards.Clear();
+            if (snap.wards != null) {
+                foreach (var w in snap.wards) {
+                    if (w != null && !string.IsNullOrEmpty(w.id)) Wards.Add(w);
+                }
             }
             if (string.IsNullOrEmpty(MyEntityId)) {
                 // Our entity is the champion nearest our spawn until seen moving.
@@ -362,6 +370,60 @@ namespace AetherNet
         public void SendDodge(float x, float y)
         {
             var d = new GameInputData { type = "DODGE" };
+            d.data.x = x; d.data.y = y; d.data.isWorld = true;
+            _net?.Emit("game_input", JsonUtility.ToJson(d));
+        }
+
+        // abilityId is the server ability data id (e.g. "valk_q"), NOT the
+        // slot letter — the server matches upgrades by data id (web parity).
+        public void SendUpgradeAbility(string abilityId)
+        {
+            var d = new GameInputData { type = "UPGRADE_ABILITY" };
+            d.data.key = abilityId;
+            _net?.Emit("game_input", JsonUtility.ToJson(d));
+        }
+
+        // Discrete economy actions are debounced per action+target (500ms):
+        // the server validates everything, this only stops double-clicks
+        // from spamming. Movement/abilities/upgrade stay unthrottled.
+        private readonly Dictionary<string, float> _lastDiscreteAt = new Dictionary<string, float>();
+
+        public bool TryDiscrete(string actionKey)
+        {
+            float now = Time.unscaledTime;
+            if (_lastDiscreteAt.TryGetValue(actionKey, out var last) && now - last < 0.5f) return false;
+            _lastDiscreteAt[actionKey] = now;
+            return true;
+        }
+
+        public void SendBuyItem(string itemId)
+        {
+            if (!TryDiscrete("buy:" + itemId)) return;
+            var d = new GameInputData { type = "BUY_ITEM" };
+            d.data.itemId = itemId;
+            _net?.Emit("game_input", JsonUtility.ToJson(d));
+        }
+
+        public void SendSellItem(int itemIndex)
+        {
+            if (!TryDiscrete("sell:" + itemIndex)) return;
+            var d = new GameInputData { type = "SELL_ITEM" };
+            d.data.itemIndex = itemIndex;
+            _net?.Emit("game_input", JsonUtility.ToJson(d));
+        }
+
+        public void SendUseItem(int slot)
+        {
+            if (!TryDiscrete("use:" + slot)) return;
+            var d = new GameInputData { type = "USE_ITEM" };
+            d.data.slot = slot;
+            _net?.Emit("game_input", JsonUtility.ToJson(d));
+        }
+
+        public void SendWard(float x, float y)
+        {
+            if (!TryDiscrete("ward")) return;
+            var d = new GameInputData { type = "WARD" };
             d.data.x = x; d.data.y = y; d.data.isWorld = true;
             _net?.Emit("game_input", JsonUtility.ToJson(d));
         }
