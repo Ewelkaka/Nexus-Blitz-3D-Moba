@@ -66,3 +66,27 @@ no ward inventory exists, so the UI shows cooldown only (honest).
 - Regression: full live 2-player match still green with all UI active.
 - Fixed en route: DontDestroyOnLoad test-client leaks poisoned the
   singleton across tests (live test now try/finally cleans up).
+
+## D4 validation round (2026-12-12)
+
+- `GameClient.startingGold` (default 500): CUSTOM lobbies accept
+  500/1000/2000 — a shipped server feature Unity never exposed.
+- Live active item (`ActiveItem_CombineUseAndCooldown`, CUSTOM 2000g):
+  buy mantle + dagger, combine quicksilver (components consumed,
+  exactly 1 item), USE slot 0 → `itemCooldowns[0]` ≈ +75s, immediate
+  reuse rejected (stamp unchanged). All green.
+- Live cast (`AbilityCast_ConsumesManaLive`): upgrade q, cast at mid,
+  mana drops by the 50 cost (regen-bounded assertion).
+- Live death/respawn (`DeathRespawn_ObservedLive`, 2/2 stable):
+  attack-move into the boss pit → `isDead` → respawned ~10s later.
+  (First attempt via enemy base never died in 150s — hero farmed the
+  lane instead; boss pit is deterministic.)
+- Cooldown-unit bug found by validation: server cooldowns are
+  MILLISECONDS; the Unity sweep (inherited from IMGUI) treated them
+  as seconds and never visibly moved. Fixed in `UiFormat` (web
+  divides by 1000 the same way); EditMode pins ms semantics.
+- Full match to Nexus NOT staged live (minutes of gameplay, flaky by
+  nature): engine-covered (`aether-matchend-test`), Over-phase UI
+  covered synthetically (`ShowEnd` test). User-side check.
+- Final: EditMode 48/48, PlayMode 27/27 (incl. 2-player live match),
+  web lint 0, 27/27 suites, build OK.
