@@ -13,7 +13,20 @@ export interface PbrFinish {
 }
 
 export function glbFinish(name: string, mapped: boolean, url: string): PbrFinish {
-  if (mapped) return { roughness: 0.85, metalness: 0.05, envMapIntensity: 0.8 };
+  if (mapped) {
+    // Textured branch (spark V2 heroes, boss): keep the albedo maps but
+    // finish per part — a flat 0.85/0.05 turns plate armour into dull
+    // plastic (D7 audit: the file itself ships metalness 1.0 everywhere,
+    // equally wrong). Unknown parts keep the old neutral default.
+    const n = name.toLowerCase();
+    if (/(armour|armor|weapon|sword|blade|shield|metal|gold|steel|iron)/.test(n))
+      return { roughness: 0.35, metalness: 0.9, envMapIntensity: 1.4 };
+    if (/(head|skin|face|body)/.test(n)) return { roughness: 0.5, metalness: 0, envMapIntensity: 0.9 };
+    if (n.includes('hair')) return { roughness: 0.55, metalness: 0, envMapIntensity: 1.0 };
+    if (/(cloth|leather|boot|glove|cape|gown|robe)/.test(n))
+      return { roughness: 0.9, metalness: 0, envMapIntensity: 0.7 };
+    return { roughness: 0.85, metalness: 0.05, envMapIntensity: 0.8 };
+  }
   const n = name.toLowerCase();
   if (url.includes('valkyrie') && n === 'brown') return { roughness: 0.32, metalness: 0.1, envMapIntensity: 1.2 };
   if (url.includes('melee') && n === 'black') return { roughness: 0.85, metalness: 0, envMapIntensity: 0.7 };

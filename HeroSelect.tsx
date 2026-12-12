@@ -1,7 +1,8 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { HEROES, Hero, Entity, EntityType, Team, HeroClass } from './game/types';
 import { getHeroAbilities, ROLES, LaneRole, heroMeta, heroSkins, heroSkinById } from './game/heroData';
 import {
@@ -60,6 +61,26 @@ const ABILITY_ICON: Record<string, React.ReactNode> = {
 // Valkyrie, class procedural body otherwise), idle animation included.
 // Camera framing follows the model's real height (GLB hero vs smaller
 // procedural bodies).
+// Studio image-based lighting (same local PMREM pattern as GameCanvas):
+// without an environment map, PBR metals render near-black under direct
+// lights only. Slightly stronger than the arena mood for select-screen pop.
+const SelectEnvRig: React.FC = () => {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = env;
+    scene.environmentIntensity = 0.35;
+    return () => {
+      scene.environment = null;
+      env.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, scene]);
+  return null;
+};
+
 const HeroPreview3D: React.FC<{ hero: Hero; skinId: string }> = ({ hero, skinId }) => {
   const frame = hero.id === 'valkyrie' ? 1 : 0.55;
   const entity = useMemo(() => ({
@@ -88,10 +109,12 @@ const HeroPreview3D: React.FC<{ hero: Hero; skinId: string }> = ({ hero, skinId 
           camera={{ position: [0, 95 * frame, 300 * frame], fov: 42 }}
           gl={{ antialias: true, alpha: true }}
         >
-          <hemisphereLight args={['#9db8ff', '#241a30', 0.7]} />
-          <directionalLight position={[120, 220, 140]} intensity={1.6} color="#ffe7c4" castShadow />
+          <hemisphereLight args={['#9db8ff', '#241a30', 0.55]} />
+          <directionalLight position={[120, 220, 140]} intensity={1.1} color="#ffe7c4" castShadow />
           <directionalLight position={[-160, 120, -100]} intensity={0.5} color="#6f9bff" />
+          <directionalLight position={[0, 140, -220]} intensity={0.6} color="#cfe6ff" />
           <pointLight position={[0, 40, 0]} intensity={0.6} color={hero.color} distance={400} />
+          <SelectEnvRig />
           {/* Pedestal (scaled to the model's frame) */}
           <group scale={frame}>
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>

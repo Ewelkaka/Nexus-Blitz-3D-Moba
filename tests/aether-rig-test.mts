@@ -14,8 +14,8 @@ function check(name: string, cond: boolean, extra = '') {
   if (!cond) failures++;
 }
 
-function glbJson(file: string): any {
-  const buf = readFileSync(`${DIR}/${file}`);
+function glbJson(file: string, dir: string = DIR): any {
+  const buf = readFileSync(`${dir}/${file}`);
   const len = buf.readUInt32LE(12);
   return JSON.parse(buf.toString('utf8', 20, 20 + len));
 }
@@ -41,6 +41,9 @@ const valk = glbJson('valkyrie.glb');
 const melee = glbJson('melee.glb');
 const ranged = glbJson('ranged.glb');
 const boss = glbJson('boss.glb');
+const V2DIR = '../public/assets/spark/imported';
+const V2URL = '/assets/spark/imported/valkyrie-v2.glb';
+const v2 = glbJson('valkyrie-v2.glb', V2DIR);
 
 // 1. Valkyrie champion slots (UnitModels ValkyrieModel)
 for (const pref of ['Idle_Sword', 'Walk', 'Run', 'Sword_Slash', 'Death', 'Interact', 'HitRecieve', 'Roll', 'Wave']) {
@@ -59,6 +62,13 @@ for (const pref of ['Attacking_Idle', 'Idle', 'Walk', 'Dagger_Attack', 'Death', 
 for (const pref of ['ZombieIdle', 'ZombieWalk', 'ZombieBite']) {
   check(`boss clip '${pref}'`, hasClip(boss, pref));
 }
+
+// 3b. Valkyrie V2 slots (spark opt-in model; D5-verified set)
+for (const pref of ['Idle_Sword', 'Walk', 'Run', 'Attack_Sword_Slash', 'Death', 'HitRecieve', 'Victory_Wave']) {
+  check(`v2 clip '${pref}'`, hasClip(v2, pref));
+}
+check('v2 is skinned + textured', (v2.skins?.length ?? 0) > 0 && (v2.images?.length ?? 0) > 0,
+  `${v2.skins?.length ?? 0} skins, ${v2.images?.length ?? 0} images`);
 
 // 4. Every graft bone literal in UnitModels exists in its model's skeleton.
 const src = readFileSync(SRC, 'utf8');
@@ -128,23 +138,31 @@ import { glbFinish } from '../game/materials';
     'ranged.glb': '/models/ranged.glb',
     'boss.glb': '/models/boss.glb',
   };
+  const MAPPED = new Set(['boss.glb', 'valkyrie-v2.glb']);
   let total = 0;
   const fallen: string[] = [];
-  for (const [file, url] of Object.entries(files)) {
-    const json = jsons[file];
+  const finishOf = (file: string, url: string, json: any) => {
     for (const m of json.materials || []) {
       total++;
-      const fin = glbFinish(m.name, file === 'boss.glb', url);
+      const fin = glbFinish(m.name, MAPPED.has(file), url);
       const sane =
         fin.roughness >= 0 && fin.roughness <= 1 && fin.metalness >= 0 && fin.metalness <= 1;
       if (!sane || JSON.stringify(fin) === DEFAULT) fallen.push(`${file}:${m.name}`);
     }
-  }
+  };
+  for (const [file, url] of Object.entries(files)) finishOf(file, url, jsons[file]);
+  finishOf('valkyrie-v2.glb', V2URL, v2);
   check(`all ${total} materials intentionally finished`, fallen.length === 0, fallen.join('; '));
   check('gold is mirror metal', glbFinish('Gold', false, '/models/melee.glb').metalness === 1.0);
   check('pupil is glossy', glbFinish('Pupil', false, '/models/ranged.glb').roughness === 0.2);
   check('valkyrie eyes differ from leather', glbFinish('Brown', false, '/models/valkyrie.glb').roughness !== 0.68);
   check('melee brown stays leather', glbFinish('Brown', false, '/models/melee.glb').roughness === 0.68);
+  check('v2 armour is metal', glbFinish('Armour', true, V2URL).metalness === 0.9);
+  check('v2 weapon is metal', glbFinish('Weapon', true, V2URL).metalness === 0.9);
+  check('v2 head is skin (not metal)', glbFinish('Head', true, V2URL).metalness === 0);
+  check('v2 hair is matte', glbFinish('Hair', true, V2URL).metalness === 0);
+  check('v2 clothes are cloth', glbFinish('Clothes', true, V2URL).roughness === 0.9);
+  check('boss keeps neutral finish', JSON.stringify(glbFinish('Material', true, '/models/boss.glb')) === JSON.stringify({ roughness: 0.85, metalness: 0.05, envMapIntensity: 0.8 }));
 }
 
 console.log(failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`);
