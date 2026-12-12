@@ -29,6 +29,10 @@ namespace AetherGame.Tests.PlayMode
             client.Entities[dto.id] = dto;
             // Bypass spawn guard: HeroView only needs Entities + Resources.
             var go = HeroView.TrySpawn(dto);
+            if (go == null) {
+                Object.DestroyImmediate(clientGo);
+                Assert.Ignore("licensed RFA art not installed (see docs/PRIVATE_ART_SETUP.md)");
+            }
             Assert.IsNotNull(go, "spawn");
             var view = go.GetComponent<HeroView>();
             yield return null;

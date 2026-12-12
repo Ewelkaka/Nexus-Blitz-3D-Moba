@@ -3,7 +3,7 @@
 // (grafts pointing at non-existent bones, clips that files lack).
 // Run: npx tsx C:\Users\eweli\AppData\Local\Temp\aether-rig-test.ts
 // from ..
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const DIR = '../public/models';
 const SRC = '../UnitModels.tsx';
@@ -43,7 +43,11 @@ const ranged = glbJson('ranged.glb');
 const boss = glbJson('boss.glb');
 const V2DIR = '../public/assets/spark/imported';
 const V2URL = '/assets/spark/imported/valkyrie-v2.glb';
-const v2 = glbJson('valkyrie-v2.glb', V2DIR);
+// Licensed RFA derivative: absent on public-only checkouts (Stage D9).
+// Skip loudly (never silently green) when the private install is missing.
+const V2_PRESENT = existsSync(`${V2DIR}/valkyrie-v2.glb`);
+if (!V2_PRESENT) console.log('SKIP  v2 checks (licensed valkyrie-v2.glb not installed; see docs/PRIVATE_ART_SETUP.md)');
+const v2 = V2_PRESENT ? glbJson('valkyrie-v2.glb', V2DIR) : null;
 
 // 1. Valkyrie champion slots (UnitModels ValkyrieModel)
 for (const pref of ['Idle_Sword', 'Walk', 'Run', 'Sword_Slash', 'Death', 'Interact', 'HitRecieve', 'Roll', 'Wave']) {
@@ -64,11 +68,13 @@ for (const pref of ['ZombieIdle', 'ZombieWalk', 'ZombieBite']) {
 }
 
 // 3b. Valkyrie V2 slots (spark opt-in model; D5-verified set)
-for (const pref of ['Idle_Sword', 'Walk', 'Run', 'Attack_Sword_Slash', 'Death', 'HitRecieve', 'Victory_Wave']) {
-  check(`v2 clip '${pref}'`, hasClip(v2, pref));
+if (v2) {
+  for (const pref of ['Idle_Sword', 'Walk', 'Run', 'Attack_Sword_Slash', 'Death', 'HitRecieve', 'Victory_Wave']) {
+    check(`v2 clip '${pref}'`, hasClip(v2, pref));
+  }
+  check('v2 is skinned + textured', (v2.skins?.length ?? 0) > 0 && (v2.images?.length ?? 0) > 0,
+    `${v2.skins?.length ?? 0} skins, ${v2.images?.length ?? 0} images`);
 }
-check('v2 is skinned + textured', (v2.skins?.length ?? 0) > 0 && (v2.images?.length ?? 0) > 0,
-  `${v2.skins?.length ?? 0} skins, ${v2.images?.length ?? 0} images`);
 
 // 4. Every graft bone literal in UnitModels exists in its model's skeleton.
 const src = readFileSync(SRC, 'utf8');
@@ -151,7 +157,7 @@ import { glbFinish } from '../game/materials';
     }
   };
   for (const [file, url] of Object.entries(files)) finishOf(file, url, jsons[file]);
-  finishOf('valkyrie-v2.glb', V2URL, v2);
+  if (v2) finishOf('valkyrie-v2.glb', V2URL, v2);
   check(`all ${total} materials intentionally finished`, fallen.length === 0, fallen.join('; '));
   check('gold is mirror metal', glbFinish('Gold', false, '/models/melee.glb').metalness === 1.0);
   check('pupil is glossy', glbFinish('Pupil', false, '/models/ranged.glb').roughness === 0.2);

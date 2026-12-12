@@ -146,8 +146,10 @@ namespace AetherGame.Tests
         public void Valkyrie_ModelClipsAndGraph()
         {
             var model = Resources.Load<GameObject>("Heroes/Valkyrie/RFA_Model");
-            Assert.IsNotNull(model, "RFA_Model in Resources");
             var clips = Resources.LoadAll<AnimationClip>("Heroes/Valkyrie");
+            if (model == null || clips == null || clips.Length == 0)
+                Assert.Ignore("licensed RFA art not installed (see docs/PRIVATE_ART_SETUP.md)");
+            Assert.IsNotNull(model, "RFA_Model in Resources");
             Assert.GreaterOrEqual(clips.Length, 7, "mapped clips present");
             foreach (var token in new[] { "combatidle", "runforward", "attack", "death", "takingdamage", "ability" }) {
                 bool found = false;

@@ -854,6 +854,12 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     app.use(express.static(path.join(__dirname, 'dist')));
+    // Missing assets must 404 instead of serving the SPA shell: clients
+    // probe licensed-model URLs before swapping (Stage D9), and a 200
+    // with HTML would parse-fail inside GLTFLoader.
+    app.use('/assets', (_req, res) => {
+      res.sendStatus(404);
+    });
     app.get('*', (_req, res) => {
       res.sendFile(path.join(__dirname, 'dist', 'index.html'));
     });

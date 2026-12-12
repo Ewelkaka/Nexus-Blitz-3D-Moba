@@ -315,8 +315,25 @@ function useSparkModel(heroId: string | undefined): string | null {
   useEffect(() => {
     if (!isSparkEnabled()) return;
     let alive = true;
-    loadSparkManifest().then((m) => {
+    loadSparkManifest().then(async (m) => {
       const resolved = sparkModelFor(heroId, m);
+      // Licensed files may be absent (public-only checkout, Stage D9):
+      // verify before swapping, else a rejecting preload unmounts the
+      // canvas (no error boundary above the rig).
+      if (resolved) {
+        try {
+          // HEAD alone is not enough: the SPA fallback answers 200 with
+          // index.html for missing assets, so require a GLB content type.
+          const probe = await fetch(resolved, { method: 'HEAD' });
+          const ct = probe.headers.get('content-type') || '';
+          if (!probe.ok || !/gltf-binary|octet-stream/.test(ct))
+            throw new Error(`spark model missing (http ${probe.status}, ${ct}): ${resolved}`);
+        } catch {
+          console.warn(`[spark] licensed model unavailable, shipped fallback kept: ${resolved}`);
+          if (alive) setUrl(null);
+          return;
+        }
+      }
       // Warm the GLB cache before the swap so the model switch suspends
       // as briefly as possible (Suspense fallback stays a safety net).
       if (resolved) useGLTF.preload(resolved);

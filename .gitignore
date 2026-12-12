@@ -29,3 +29,9 @@ Thumbs.db
 .vs/
 .idea/
 .vscode/
+
+# Licensed art (private source; see docs/ASSET_LICENSE_POLICY.md).
+# These paths must NEVER be tracked in the public tree (Stage D9).
+# Developers install them via AetherRift-PrivateAssets/tools/install.ps1.
+/Assets/Resources/Heroes/Valkyrie/
+/public/assets/spark/imported/valkyrie-v2.glb
