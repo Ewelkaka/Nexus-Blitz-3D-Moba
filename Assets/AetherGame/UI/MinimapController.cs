@@ -1,0 +1,62 @@
+// Team-colored dot minimap (uGUI): pooled dots (80), same projection,
+// sizes and colors as the IMGUI map. Anchored bottom-right.
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace AetherGame.UI
+{
+    public class MinimapController : MonoBehaviour
+    {
+        public const int PoolSize = 80;
+        public const float MapW = 220f;
+        public const float MapH = 150f;
+
+        private readonly List<Image> _dots = new List<Image>();
+
+        public void Build(Transform parent)
+        {
+            var bg = UiTheme.MakePanel(transform, "Map", new Color(0.03f, 0.04f, 0.07f, 0.85f));
+            var rt = bg.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(1f, 0f);
+            rt.anchorMax = new Vector2(1f, 0f);
+            rt.anchoredPosition = new Vector2(-MapW / 2f - 12f, MapH / 2f + 12f);
+            rt.sizeDelta = new Vector2(MapW, MapH);
+            for (int i = 0; i < PoolSize; i++) {
+                var d = new GameObject("Dot" + i, typeof(RectTransform), typeof(Image));
+                d.transform.SetParent(bg.transform, false);
+                var img = d.GetComponent<Image>();
+                img.raycastTarget = false;
+                img.enabled = false;
+                _dots.Add(img);
+            }
+        }
+
+        public int ActiveDots { get; private set; }
+
+        public void Refresh(IEnumerable<AetherNet.EntityDto> entities, string myEntityId)
+        {
+            int n = 0;
+            if (entities != null) {
+                foreach (var e in entities) {
+                    if (e?.pos == null || n >= PoolSize) continue;
+                    var p = UiFormat.MinimapPos(e.pos.x, e.pos.y, MapW, MapH);
+                    float s = UiFormat.DotSize(e.type);
+                    var img = _dots[n];
+                    var rt = img.GetComponent<RectTransform>();
+                    rt.anchorMin = new Vector2(0f, 0f);
+                    rt.anchorMax = new Vector2(0f, 0f);
+                    rt.anchoredPosition = new Vector2(p.x, p.y);
+                    rt.sizeDelta = new Vector2(s, s);
+                    img.color = e.id == myEntityId ? Color.white
+                        : e.team == "BLUE" ? Color.cyan
+                        : e.team == "RED" ? Color.red : Color.gray;
+                    img.enabled = true;
+                    n++;
+                }
+            }
+            for (int i = n; i < PoolSize; i++) _dots[i].enabled = false;
+            ActiveDots = n;
+        }
+    }
+}

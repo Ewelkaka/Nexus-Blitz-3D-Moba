@@ -56,6 +56,7 @@
     <Compile Include="Assets\Tests\DeviceTierTests.cs" />
     <Compile Include="Assets\Tests\MinionArtTests.cs" />
     <Compile Include="Assets\Tests\MonsterArtTests.cs" />
+    <Compile Include="Assets\Tests\UiFormatTests.cs" />
     <Compile Include="Assets\Tests\TerrainArtTests.cs" />
     <Compile Include="Assets\Tests\StructureArtTests.cs" />
     <Compile Include="Assets\Tests\ContractParityTests.cs" />
