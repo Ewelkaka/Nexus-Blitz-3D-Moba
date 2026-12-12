@@ -641,7 +641,13 @@ async function startServer() {
         fail('Already bound');
         return;
       }
-      lobby.players = lobby.players.filter((p) => p.id !== socket.id);
+      // Session moves to the new socket: drop the old socket's roster row
+      // too (D6: rejoining while still connected duplicated the entry) and
+      // detach it so it stops driving/receiving. No-op after a real
+      // disconnect (disconnect already removed both).
+      lobby.players = lobby.players.filter((p) => p.id !== socket.id && p.id !== oldSocketId);
+      socketLobby.delete(oldSocketId);
+      try { io.sockets.sockets.get(oldSocketId)?.leave(lobby.id); } catch { /* already gone */ }
       lobby.players.push({
         id: socket.id,
         name: session.name,
