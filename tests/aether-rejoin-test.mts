@@ -38,6 +38,7 @@ async function main() {
   await Promise.all([once(a, 'connect'), once(b, 'connect')]);
   await Promise.all([hello(a), hello(b)]);
   const oldId: string = a.id!;
+  const oldBId: string = b.id!;
   a.emit('ranked_identify', { playerKey: 'bbbbbbbb-0000-4000-8000-000000000001', name: 'ReA' });
   b.emit('ranked_identify', { playerKey: 'bbbbbbbb-0000-4000-8000-000000000002', name: 'ReB' });
   const [pa, pb] = await Promise.all([once(a, 'ranked_profile'), once(b, 'ranked_profile')]);
@@ -68,7 +69,6 @@ async function main() {
   a2.emit('rejoin', { token: pa.token, matchId: created.id });
   const ok: any = await once(a2, 'rejoin_ok');
   check('rejoin accepted', ok.lobbyId === created.id, ok.lobbyId);
-  void pb;
 
   // Snapshots resume and still carry the ORIGINAL entity id.
   const snap: any = await once(a2, 'game_state_update');
@@ -85,8 +85,28 @@ async function main() {
     !!me2?.targetPosition || !!me2?.target,
     `move=${JSON.stringify(me2?.targetPosition)} attack=${me2?.target}`);
 
+  // Rejoin while the original socket is still connected: the session must
+  // MOVE to the new socket, not duplicate the roster row (D6 finding).
+  const b2 = io('http://localhost:3000');
+  await once(b2, 'connect');
+  await hello(b2);
+  // Attach BEFORE rejoin: rejoin_ok + lobby_updated leave the server in one
+  // synchronous flush and the update can arrive before a later listener.
+  const lupP = once(b2, 'lobby_updated');
+  b2.emit('rejoin', { token: pb.token, matchId: created.id });
+  const ok2: any = await once(b2, 'rejoin_ok');
+  check('rejoin-while-connected accepted', ok2.lobbyId === created.id);
+  const lup: any = await lupP;
+  const rows = (lup.players as any[]).filter((p) => p.name === 'ReB');
+  check('no duplicate roster row', rows.length === 1 && (lup.players as any[]).length === 2,
+    `reb=${rows.length} total=${(lup.players as any[]).length}`);
+  const snap3: any = await once(b2, 'game_state_update');
+  check('rebound entity keeps original id',
+    !!((snap3.entities as any[]).find((e) => e.id === oldBId)), oldBId.slice(0, 8));
+
   a2.disconnect();
   b.disconnect();
+  b2.disconnect();
   console.log(failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`);
   process.exit(failures === 0 ? 0 : 1);
 }
