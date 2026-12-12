@@ -54,20 +54,33 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\AetherGame\SliceArena.cs" />
+    <Compile Include="Assets\AetherGame\UI\HudController.cs" />
+    <Compile Include="Assets\AetherGame\UI\DeviceTierUIController.cs" />
+    <Compile Include="Assets\AetherGame\UI\KillFeedController.cs" />
+    <Compile Include="Assets\AetherGame\UI\ScoreboardController.cs" />
     <Compile Include="Assets\AetherGame\StructureArt.cs" />
+    <Compile Include="Assets\AetherGame\UI\MinimapController.cs" />
     <Compile Include="Assets\AetherGame\EntityViews.cs" />
+    <Compile Include="Assets\AetherGame\UI\DraftPanelController.cs" />
     <Compile Include="Assets\AetherGame\QualityProfile.cs" />
     <Compile Include="Assets\AetherGame\DeviceCapabilities.cs" />
+    <Compile Include="Assets\AetherGame\UI\UiFormat.cs" />
     <Compile Include="Assets\AetherGame\NetRules.cs" />
     <Compile Include="Assets\AetherGame\SliceCamera.cs" />
+    <Compile Include="Assets\AetherGame\UI\StartPanelController.cs" />
     <Compile Include="Assets\AetherGame\HeroView.cs" />
     <Compile Include="Assets\AetherGame\LocalInput.cs" />
+    <Compile Include="Assets\AetherGame\UI\UIManager.cs" />
     <Compile Include="Assets\AetherGame\TerrainArt.cs" />
+    <Compile Include="Assets\AetherGame\UI\BarController.cs" />
     <Compile Include="Assets\AetherGame\SliceUI.cs" />
+    <Compile Include="Assets\AetherGame\UI\AbilityBarController.cs" />
     <Compile Include="Assets\AetherGame\MinionArt.cs" />
     <Compile Include="Assets\AetherGame\GovernorCore.cs" />
+    <Compile Include="Assets\AetherGame\UI\UiTheme.cs" />
     <Compile Include="Assets\AetherGame\MonsterArt.cs" />
     <Compile Include="Assets\AetherGame\DeviceTierManager.cs" />
+    <Compile Include="Assets\AetherGame\UI\PauseMenuController.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\AetherGame\AetherGame.asmdef" />

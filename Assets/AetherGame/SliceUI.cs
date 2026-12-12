@@ -125,6 +125,9 @@ namespace AetherGame
 
         private void OnGUI()
         {
+            // uGUI owns the screen when active (order-proof: works no matter
+            // which manager instance booted first). IMGUI stays as fallback.
+            if (UI.UIManager.IsActive) return;
             var client = AetherNet.GameClient.Instance;
             if (client == null) return;
             GUILayout.BeginArea(new Rect(16, 16, 420, 600));
