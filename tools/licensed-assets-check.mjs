@@ -8,6 +8,8 @@ import { existsSync } from 'node:fs';
 
 const ROOTS = [
   'Assets/Resources/Heroes/Valkyrie',
+  'Assets/Resources/Heroes/Valkyrie.meta',
+  'Assets/RFA.meta',
   'public/assets/spark/imported/valkyrie-v2.glb',
 ];
 // On-disk presence uses sentinel FILES (an empty dir must not count).
