@@ -24,6 +24,7 @@ namespace AetherGame.UI
             rrt.offsetMax = Vector2.zero;
 
             var card = UiTheme.MakePanel(_root.transform, "Card", UiTheme.Panel);
+            UiTheme.Border(card, UiTheme.Gold);
             UiTheme.Place(card.GetComponent<RectTransform>(), 0.5f, 0.5f, 0.5f, 0.5f, 0f, 0f, 460f, 420f);
             var title = UiTheme.Label(card.transform, "Title", UiTheme.HeaderSize, UiTheme.Gold);
             UiTheme.Place(title.GetComponent<RectTransform>(), 0f, 1f, 1f, 1f, 0f, -44f, 0f, 44f);
@@ -44,6 +45,7 @@ namespace AetherGame.UI
             UiTheme.Place(qGo.GetComponent<RectTransform>(), 0f, 0f, 1f, 0f, 0f, 56f, -40f, 100f);
             _quality = qGo.AddComponent<DeviceTierUIController>();
             _quality.Build(qGo.transform);
+            UiFader.Attach(_root);
             _root.SetActive(false);
         }
 

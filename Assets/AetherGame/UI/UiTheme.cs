@@ -77,7 +77,7 @@ namespace AetherGame.UI
         }
 
         public static Text Label(Transform parent, string name, int size, Color c,
-            TextAnchor align = TextAnchor.MiddleCenter)
+            TextAnchor align = TextAnchor.MiddleCenter, bool shadow = false)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -88,7 +88,21 @@ namespace AetherGame.UI
             t.alignment = align;
             t.supportRichText = true;
             t.raycastTarget = false;
+            if (shadow) {
+                var sh = go.AddComponent<Shadow>();
+                sh.effectColor = new Color(0f, 0f, 0f, 0.8f);
+                sh.effectDistance = new Vector2(2f, -2f);
+            }
             return t;
+        }
+
+        // Gold hairline frame around a panel/cell (single Outline effect).
+        public static void Border(GameObject go, Color c, float distance = 2f)
+        {
+            var outline = go.AddComponent<Outline>();
+            outline.effectColor = c;
+            outline.effectDistance = new Vector2(distance, -distance);
+            outline.useGraphicAlpha = false;
         }
 
         public static Button Button(Transform parent, string name, string text, UnityAction onClick)
@@ -98,6 +112,7 @@ namespace AetherGame.UI
             var img = go.GetComponent<Image>();
             img.color = PanelLight;
             var b = go.GetComponent<Button>();
+            Border(go, new Color(0.35f, 0.28f, 0.16f), 1.5f);
             var colors = b.colors;
             colors.normalColor = Color.white;
             colors.highlightedColor = new Color(1.2f, 1.2f, 1.2f);

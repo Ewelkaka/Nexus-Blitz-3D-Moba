@@ -73,6 +73,7 @@
     <Compile Include="Assets\AetherGame\UI\UIManager.cs" />
     <Compile Include="Assets\AetherGame\TerrainArt.cs" />
     <Compile Include="Assets\AetherGame\UI\BarController.cs" />
+    <Compile Include="Assets\AetherGame\UI\UiFader.cs" />
     <Compile Include="Assets\AetherGame\SliceUI.cs" />
     <Compile Include="Assets\AetherGame\UI\AbilityBarController.cs" />
     <Compile Include="Assets\AetherGame\MinionArt.cs" />

@@ -32,17 +32,18 @@ namespace AetherGame.UI
             // Top bar.
             var top = UiTheme.MakePanel(transform, "TopBar", new Color(0.02f, 0.03f, 0.06f, 0.85f));
             UiTheme.Place(top.GetComponent<RectTransform>(), 0.5f, 1f, 0.5f, 1f, 0f, -28f, 560f, 52f);
-            _score = UiTheme.Label(top.transform, "Score", UiTheme.HeaderSize, UiTheme.Gold);
+            _score = UiTheme.Label(top.transform, "Score", UiTheme.HeaderSize, UiTheme.Gold, TextAnchor.MiddleCenter, true);
             Stretch(_score.GetComponent<RectTransform>());
             _status = UiTheme.Label(transform, "Status", UiTheme.SmallSize, UiTheme.Dim, TextAnchor.UpperCenter);
             UiTheme.Place(_status.GetComponent<RectTransform>(), 0.5f, 1f, 0.5f, 1f, 0f, -68f, 560f, 22f);
 
             // Hero plate (bottom-left).
             var plate = UiTheme.MakePanel(transform, "HeroPlate", new Color(0.02f, 0.03f, 0.06f, 0.85f));
+            UiTheme.Border(plate, new Color(0.35f, 0.28f, 0.16f));
             UiTheme.Place(plate.GetComponent<RectTransform>(), 0f, 0f, 0f, 0f, 152f, 96f, 288f, 176f);
             _portrait = UiTheme.Label(plate.transform, "Portrait", UiTheme.TitleSize, UiTheme.Gold);
             UiTheme.Place(_portrait.GetComponent<RectTransform>(), 0f, 1f, 0f, 1f, 40f, -40f, 64f, 64f);
-            _heroLine = UiTheme.Label(plate.transform, "HeroLine", UiTheme.SmallSize, UiTheme.Text, TextAnchor.MiddleLeft);
+            _heroLine = UiTheme.Label(plate.transform, "HeroLine", UiTheme.SmallSize, UiTheme.Text, TextAnchor.MiddleLeft, true);
             UiTheme.Place(_heroLine.GetComponent<RectTransform>(), 0f, 1f, 1f, 1f, 0f, -84f, 0f, 24f);
             var hpGo = new GameObject("HP", typeof(RectTransform));
             hpGo.transform.SetParent(plate.transform, false);
@@ -88,7 +89,7 @@ namespace AetherGame.UI
             // End overlay.
             _end = UiTheme.MakePanel(transform, "End", UiTheme.Veil);
             Stretch(_end.GetComponent<RectTransform>());
-            _endTitle = UiTheme.Label(_end.transform, "EndTitle", 64, UiTheme.Gold);
+            _endTitle = UiTheme.Label(_end.transform, "EndTitle", 64, UiTheme.Gold, TextAnchor.MiddleCenter, true);
             UiTheme.Place(_endTitle.GetComponent<RectTransform>(), 0.5f, 0.5f, 0.5f, 0.5f, 0f, 60f, 600f, 90f);
             _endDetail = UiTheme.Label(_end.transform, "EndDetail", UiTheme.HeaderSize, UiTheme.Text);
             UiTheme.Place(_endDetail.GetComponent<RectTransform>(), 0.5f, 0.5f, 0.5f, 0.5f, 0f, -10f, 600f, 40f);
@@ -99,7 +100,7 @@ namespace AetherGame.UI
             });
             UiTheme.Place(again.GetComponent<RectTransform>(), 0.5f, 0.5f, 0.5f, 0.5f, 0f, -80f, 260f, 54f);
             _end.SetActive(false);
-
+            UiFader.Attach(gameObject);
         }
 
         private static void Stretch(RectTransform rt)

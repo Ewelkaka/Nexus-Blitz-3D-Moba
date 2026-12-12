@@ -14,7 +14,7 @@ namespace AetherGame.UI
 
         public void Build(Transform parent)
         {
-            var root = UiTheme.MakePanel(transform, "Draft", UiTheme.Veil);
+            var root = UiTheme.MakePanel(transform, "Root", UiTheme.Veil);
             var rrt = root.GetComponent<RectTransform>();
             rrt.anchorMin = Vector2.zero;
             rrt.anchorMax = Vector2.one;
@@ -22,6 +22,7 @@ namespace AetherGame.UI
             rrt.offsetMax = Vector2.zero;
 
             var card = UiTheme.MakePanel(root.transform, "Card", UiTheme.Panel);
+            UiTheme.Border(card, UiTheme.Gold);
             UiTheme.Place(card.GetComponent<RectTransform>(), 0.5f, 0.5f, 0.5f, 0.5f, 0f, 0f, 560f, 420f);
             var title = UiTheme.Label(card.transform, "Title", UiTheme.HeaderSize, UiTheme.Gold);
             UiTheme.Place(title.GetComponent<RectTransform>(), 0f, 1f, 1f, 1f, 0f, -44f, 0f, 44f);
@@ -54,6 +55,7 @@ namespace AetherGame.UI
             UiTheme.Place(ready.GetComponent<RectTransform>(), 0.5f, 1f, 0.5f, 1f, 0f, -300f, 280f, 54f);
             _status = UiTheme.Label(card.transform, "Status", UiTheme.SmallSize, UiTheme.Dim);
             UiTheme.Place(_status.GetComponent<RectTransform>(), 0f, 1f, 1f, 1f, 0f, -344f, 0f, 24f);
+            UiFader.Attach(gameObject);
         }
 
         public void Refresh(AetherNet.GameClient client)
