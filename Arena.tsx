@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GAME_CONFIG, Vector2D } from './game/types';
 import type { GameEngine } from './game/engine';
 import { G, grassMat, merged, mulberry32, makeCanvas, heightToNormal, canvasTex } from './Materials';
+import { subscribeQuality, getEffectiveProfile } from './game/qualityProfiles';
 
 function distToSeg(p: Vector2D, a: Vector2D, b: Vector2D): number {
   const dx = b.x - a.x;
@@ -484,13 +485,20 @@ const GrassField: React.FC<{ engine: GameEngine }> = ({ engine }) => {
     return { geo, mats4 };
   }, [engine]);
 
+  // Quality: tuft count follows the effective profile live (count 0
+  // hides the field; matrices stay cached, no rebuild needed).
+  const grassCap = React.useSyncExternalStore(
+    subscribeQuality,
+    () => getEffectiveProfile().grass
+  );
+
   useEffect(() => {
     const im = ref.current;
     if (!im) return;
     data.mats4.forEach((mm, i) => im.setMatrixAt(i, mm));
-    im.count = data.mats4.length;
+    im.count = Math.min(data.mats4.length, grassCap);
     im.instanceMatrix.needsUpdate = true;
-  }, [data]);
+  }, [data, grassCap]);
 
   return <instancedMesh ref={ref} args={[data.geo, grassMat(), GRASS_MAX]} frustumCulled={false} />;
 };

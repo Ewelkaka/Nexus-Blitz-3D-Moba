@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo, useSyncExternalStore } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { PerspectiveCamera, Html, MapControls, Sky, Stars } from '@react-three/drei';
@@ -17,6 +17,8 @@ import { G, flashMat, shieldMat } from './Materials';
 import { HitSparks, HitRings, SlashArc, CastRing, BossWave, BossTell, AbilityFX, DeathPoof, LevelUpFX, RespawnFX, CombatFeedbackSync, knockbacks, heavyUntil, KNOCK_MS } from './CombatFX';
 import { PingMarkers } from './components/PingMarkers';
 import { WardMarkers } from './components/WardMarkers';
+import { subscribeQuality, getEffectiveProfile, getQualityState, setDetectedTier } from './game/qualityProfiles';
+import { collectCaps, detectTier, TierMonitor } from './game/deviceTier';
 
 // Shared temp for health-bar visibility checks (single-threaded use only).
 const barProjTmp = new THREE.Vector3();
@@ -24,6 +26,21 @@ const barProjTmp = new THREE.Vector3();
 // Live registry of health-bar DOM nodes for the screen-space de-collider.
 // View-layer only: offsets shift bar divs, never game state.
 const barRegistry = new Map<string, HTMLDivElement>();
+
+// AUTO-mode frame governor: feeds rAF deltas to the tier monitor and
+// applies downgrade/upgrade suggestions (hysteresis inside TierMonitor).
+// Inactive under a manual selection. View-only: never touches the sim.
+const QualityGovernor: React.FC = () => {
+  const monitor = useRef<TierMonitor | null>(null);
+  useFrame((_, dt) => {
+    const st = getQualityState();
+    if (st.selection !== 'AUTO') return;
+    if (!monitor.current) monitor.current = new TierMonitor(st.effective);
+    const suggestion = monitor.current.push(dt * 1000, performance.now(), st.effective);
+    if (suggestion) setDetectedTier(suggestion);
+  });
+  return null;
+};
 
 // Subtle image-based lighting so PBR metals get gentle reflections instead
 // of flat shading. One-time PMREM bake, low intensity to keep the dark mood.
@@ -708,6 +725,7 @@ const DeathCorpse: React.FC<{ snap: Entity; deathAt: number }> = ({ snap, deathA
 };
 
 const GameScene = ({ engine, activeAbilityId, onCast, onCancel, onLockChange, pingAim, onPingAim, onCancelPing, attackMoveMode, onAttackMove, onCancelAttackMove }: { engine: GameEngine, activeAbilityId: string | null, onCast: any, onCancel: any, onLockChange?: (mode: CameraMode) => void, pingAim: boolean, onPingAim: (world: { x: number; y: number }, screen: { x: number; y: number }) => void, onCancelPing: () => void, attackMoveMode: boolean, onAttackMove: (x: number, y: number) => void, onCancelAttackMove: () => void }) => {
+  const quality = useSyncExternalStore(subscribeQuality, getEffectiveProfile);
   const [entityList, setEntityList] = useState<Entity[]>([]);
   const [projectileList, setProjectileList] = useState<any[]>([]);
   const [corpses, setCorpses] = useState<Corpse[]>([]);
@@ -1117,11 +1135,12 @@ const GameScene = ({ engine, activeAbilityId, onCast, onCancel, onLockChange, pi
       <hemisphereLight args={['#9db8ff', '#241a30', 0.62]} />
       <ambientLight intensity={0.3} />
       <directionalLight
+        key={`shadow-${quality.shadowMapSize}`}
         position={[100, 200, 100]}
         intensity={1.5}
         color="#ffe7c4"
-        castShadow
-        shadow-mapSize={[2048, 2048]}
+        castShadow={quality.shadowMapSize > 0}
+        shadow-mapSize={[quality.shadowMapSize || 1024, quality.shadowMapSize || 1024]}
         shadow-camera-left={-1500}
         shadow-camera-right={1500}
         shadow-camera-top={1500}
@@ -1188,12 +1207,16 @@ const GameScene = ({ engine, activeAbilityId, onCast, onCancel, onLockChange, pi
       ))}
       
       <DamageNumbers engine={engine} />
-      <HitSparks engine={engine} />
-      <HitRings engine={engine} />
+      {/* Pooled FX remount on tier change (fresh pool caps; in-flight
+          one-shots ≤1.2s are view-only and safe to drop). */}
+      <group key={`fx-${quality.tier}`}>
+        <HitSparks engine={engine} />
+        <HitRings engine={engine} />
+        <LevelUpFX engine={engine} />
+        <RespawnFX engine={engine} />
+      </group>
       <PingMarkers engine={engine} />
       <WardMarkers engine={engine} />
-      <LevelUpFX engine={engine} />
-      <RespawnFX engine={engine} />
       <AttackRangeRing engine={engine} visible={attackMoveMode} />
       <CombatFeedbackSync engine={engine} />
     </>
@@ -1202,6 +1225,7 @@ const GameScene = ({ engine, activeAbilityId, onCast, onCancel, onLockChange, pi
 
 export const GameCanvas: React.FC<GameCanvasProps> = ({ engine, activeAbilityId, onCast, onCancel, onLockChange, pingAim, onPingAim, onCancelPing, attackMoveMode, onAttackMove, onCancelAttackMove }) => {
   const [contextLost, setContextLost] = useState(false);
+  const quality = useSyncExternalStore(subscribeQuality, getEffectiveProfile);
 
   // Async GPU death (context lost after mount) bypasses detection and error
   // boundaries, so handle it explicitly instead of showing a black canvas.
@@ -1218,16 +1242,23 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine, activeAbilityId,
   return (
     <div className="w-full h-full bg-slate-950 relative z-0 overflow-hidden">
       <WebGLGuard>
-      <Canvas shadows dpr={[1, 2]} gl={{ antialias: true, preserveDrawingBuffer: true }} onCreated={({ gl }) => {
+      <Canvas shadows={quality.shadowMapSize > 0} dpr={[1, quality.pixelRatioCap]} gl={{ antialias: quality.antialias, preserveDrawingBuffer: true }} onCreated={({ gl }) => {
         gl.domElement.addEventListener('webglcontextlost', (e) => {
           e.preventDefault();
           setContextLost(true);
         });
+        // AUTO-mode hardware detection (no-op under manual selection).
+        try {
+          const caps = collectCaps(gl.getContext(), navigator, window.innerWidth);
+          setDetectedTier(detectTier(caps));
+        } catch { /* keep default tier */ }
       }}>
         <PerspectiveCamera makeDefault position={[0, 420, 420]} fov={70} />
         <EnvRig />
+        <QualityGovernor />
         <GameScene engine={engine} activeAbilityId={activeAbilityId} onCast={onCast} onCancel={onCancel} onLockChange={onLockChange} pingAim={pingAim} onPingAim={onPingAim} onCancelPing={onCancelPing} attackMoveMode={attackMoveMode} onAttackMove={onAttackMove} onCancelAttackMove={onCancelAttackMove} />
-        
+
+        {quality.postprocessing && (
         <EffectComposer>
             <Bloom
                 intensity={1.0}
@@ -1237,6 +1268,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine, activeAbilityId,
             />
             <Noise opacity={0.012} />
         </EffectComposer>
+        )}
       </Canvas>
       </WebGLGuard>
     </div>

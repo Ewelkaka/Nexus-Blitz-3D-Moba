@@ -170,6 +170,20 @@ namespace AetherGame.Tests.PlayMode
             UnityEngine.Object.DestroyImmediate(boss);
         }
 
+        // DeviceTier: runtime bootstrap creates the manager and applies a
+        // valid quality level (AUTO from live SystemInfo or saved manual).
+        [UnityTest]
+        public IEnumerator DeviceTier_BootstrapApplies()
+        {
+            yield return null;
+            var mgr = DeviceTierManager.Instance;
+            Assert.IsNotNull(mgr, "manager bootstrapped");
+            int level = QualitySettings.GetQualityLevel();
+            Assert.GreaterOrEqual(level, 0, "level valid");
+            Assert.Less(level, QualitySettings.names.Length, "level exists");
+            Assert.AreEqual(QualityProfile.For(mgr.Effective).qualityLevel, level, "level matches tier");
+        }
+
         [UnityTest]
         public IEnumerator Slice_LiveMatch_TwoPlayers()
         {

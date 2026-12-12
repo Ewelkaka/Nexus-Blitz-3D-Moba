@@ -19,6 +19,7 @@ import { PingWheel } from './components/PingWheel';
 import { MatchEndScreen } from './components/MatchEndScreen';
 import type { MatchSummary } from './components/MatchEndScreen';
 import { AudioSettings } from './components/AudioSettings';
+import { QualitySettings } from './components/QualitySettings';
 import { ChampionIntro, BossIntro } from './components/Cinematics';
 
 // Draft screen carries its own three.js preview; keep it out of the main
@@ -75,6 +76,7 @@ export default function App() {
   // Audio + cinematics
   const [showSettings, setShowSettings] = useState(false);
   const [showControls, setShowControls] = useState(false);
+  const [showQuality, setShowQuality] = useState(false);
   const [showIntro, setShowIntro] = useState(false);
   const [showBossIntro, setShowBossIntro] = useState(false);
 
@@ -689,6 +691,13 @@ export default function App() {
             </button>
 
             <button
+              onClick={() => setShowQuality(true)}
+              className="w-full py-3 bg-slate-800 hover:bg-slate-700 rounded-xl font-bold uppercase tracking-widest transition-all text-slate-400"
+            >
+              Graphics Settings
+            </button>
+
+            <button
               onClick={() => {
                 setIsPaused(false);
                 handleExitToMenu();
@@ -994,6 +1003,7 @@ export default function App() {
 
       {showSettings && <AudioSettings onClose={() => setShowSettings(false)} />}
       {showControls && <ControlSettings onClose={() => setShowControls(false)} />}
+      {showQuality && <QualitySettings onClose={() => setShowQuality(false)} />}
 
       {showIntro && gameState === 'playing' && selectedHero && (
         <ChampionIntro
