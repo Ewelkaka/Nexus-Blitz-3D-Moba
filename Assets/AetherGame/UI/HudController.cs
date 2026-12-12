@@ -16,7 +16,10 @@ namespace AetherGame.UI
         private Text _heroLine;
         private HealthBarController _hp;
         private ManaBarController _mp;
+        private BarController _xp;
+        private Text _gold;
         private AbilityBarController _abilities;
+        public ShopController Shop { get; set; }
         private KillFeedController _feed;
         private GameObject _veil;
         private Text _veilLabel;
@@ -40,7 +43,7 @@ namespace AetherGame.UI
             // Hero plate (bottom-left).
             var plate = UiTheme.MakePanel(transform, "HeroPlate", new Color(0.02f, 0.03f, 0.06f, 0.85f));
             UiTheme.Border(plate, new Color(0.35f, 0.28f, 0.16f));
-            UiTheme.Place(plate.GetComponent<RectTransform>(), 0f, 0f, 0f, 0f, 152f, 96f, 288f, 176f);
+            UiTheme.Place(plate.GetComponent<RectTransform>(), 0f, 0f, 0f, 0f, 152f, 112f, 288f, 208f);
             _portrait = UiTheme.Label(plate.transform, "Portrait", UiTheme.TitleSize, UiTheme.Gold);
             UiTheme.Place(_portrait.GetComponent<RectTransform>(), 0f, 1f, 0f, 1f, 40f, -40f, 64f, 64f);
             _heroLine = UiTheme.Label(plate.transform, "HeroLine", UiTheme.SmallSize, UiTheme.Text, TextAnchor.MiddleLeft, true);
@@ -55,6 +58,17 @@ namespace AetherGame.UI
             UiTheme.Place(mpGo.GetComponent<RectTransform>(), 0f, 1f, 1f, 1f, 0f, -148f, -16f, 22f);
             _mp = mpGo.AddComponent<ManaBarController>();
             _mp.Build(UiTheme.MpBlue, UiTheme.SmallSize);
+            var xpGo = new GameObject("XP", typeof(RectTransform));
+            xpGo.transform.SetParent(plate.transform, false);
+            UiTheme.Place(xpGo.GetComponent<RectTransform>(), 0f, 1f, 1f, 1f, 0f, -180f, -16f, 16f);
+            _xp = xpGo.AddComponent<BarController>();
+            _xp.Build(UiTheme.Teal, UiTheme.SmallSize);
+            _gold = UiTheme.Label(plate.transform, "Gold", UiTheme.BodySize, UiTheme.Gold, TextAnchor.MiddleRight);
+            UiTheme.Place(_gold.GetComponent<RectTransform>(), 1f, 1f, 1f, 1f, -80f, -24f, 150f, 28f);
+            var shopBtn = UiTheme.Button(transform, "ShopBtn", "SHOP (P)", () => {
+                if (Shop != null) Shop.SetOpen(!Shop.IsOpen);
+            });
+            UiTheme.Place(shopBtn.GetComponent<RectTransform>(), 1f, 1f, 1f, 1f, -100f, -40f, 170f, 46f);
 
             // Ability bar (bottom-center).
             var abGo = new GameObject("Abilities", typeof(RectTransform));
@@ -127,7 +141,10 @@ namespace AetherGame.UI
             _heroLine.text = UiFormat.HeroLine(_me.heroId, _me.level, _me.kills, _me.deaths, _me.assists, _me.skillPoints);
             _hp.Refresh(_me.health, _me.maxHealth, UiFormat.HpText(_me.health, _me.maxHealth));
             _mp.Refresh(_me.mana, _me.maxMana, UiFormat.MpText(_me.mana, _me.maxMana));
-            _abilities.Refresh(_me.abilities, _me.mana, client.LastCastAt, Time.unscaledTime);
+            _xp.Refresh(_me.xp, UiFormat.XpForNext(_me.level), UiFormat.XpText(_me.xp, _me.level));
+            _gold.text = $"{_me.gold}g";
+            _abilities.Refresh(_me.abilities, _me.mana, client.LastCastAt, Time.unscaledTime,
+                _me.skillPoints, (key) => client.SendUpgradeAbility(key));
             _feed.Refresh(client.Feed, Time.unscaledTime);
             _veil.SetActive(_me.isDead);
         }
@@ -136,7 +153,8 @@ namespace AetherGame.UI
         {
             // Cooldown sweeps + feed fade tick cheaply; text cached inside.
             if (_client == null || _me == null) return;
-            _abilities.Refresh(_me.abilities, _me.mana, _client.LastCastAt, Time.unscaledTime);
+            _abilities.Refresh(_me.abilities, _me.mana, _client.LastCastAt, Time.unscaledTime,
+                _me.skillPoints, (key) => _client.SendUpgradeAbility(key));
             _feed.Refresh(_client.Feed, Time.unscaledTime);
         }
 

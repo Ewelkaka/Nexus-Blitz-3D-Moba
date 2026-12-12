@@ -1,0 +1,501 @@
+{
+ "version": 1,
+ "count": 27,
+ "generatedAt": "2026-12-12T04:28:11.581Z",
+ "items": [
+  {
+   "id": "long_sword",
+   "name": "Long Sword",
+   "description": "A trusty blade for the Rift.",
+   "icon": "Sword",
+   "cost": 350,
+   "category": "Attack",
+   "tier": "basic",
+   "stats": {
+    "damage": 10
+   },
+   "buildsFrom": [],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "dagger",
+   "name": "Dagger",
+   "description": "Quick strikes, faster hands.",
+   "icon": "Dagger",
+   "cost": 300,
+   "category": "Attack",
+   "tier": "basic",
+   "stats": {
+    "attackSpeed": 0.12
+   },
+   "buildsFrom": [],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "ruby_crystal",
+   "name": "Ruby Crystal",
+   "description": "Vitality carved in red crystal.",
+   "icon": "Gem",
+   "cost": 400,
+   "category": "Defense",
+   "tier": "basic",
+   "stats": {
+    "health": 150
+   },
+   "buildsFrom": [],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "cloth_armor",
+   "name": "Cloth Armor",
+   "description": "Turns blades aside.",
+   "icon": "Shield",
+   "cost": 350,
+   "category": "Defense",
+   "tier": "basic",
+   "stats": {
+    "armor": 20
+   },
+   "buildsFrom": [],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "null_magic_mantle",
+   "name": "Null-Magic Mantle",
+   "description": "Woven against enemy spells.",
+   "icon": "Moon",
+   "cost": 350,
+   "category": "Defense",
+   "tier": "basic",
+   "stats": {
+    "magicResistance": 20
+   },
+   "buildsFrom": [],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "amplifying_tome",
+   "name": "Amplifying Tome",
+   "description": "Every page hums with power.",
+   "icon": "Sparkles",
+   "cost": 400,
+   "category": "Magic",
+   "tier": "basic",
+   "stats": {
+    "abilityPower": 20
+   },
+   "buildsFrom": [],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "sapphire_crystal",
+   "name": "Sapphire Crystal",
+   "description": "A deep well of mana.",
+   "icon": "Droplet",
+   "cost": 350,
+   "category": "Magic",
+   "tier": "basic",
+   "stats": {
+    "maxMana": 150
+   },
+   "buildsFrom": [],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "boots",
+   "name": "Boots of Speed",
+   "description": "Outrun everything.",
+   "icon": "Footprints",
+   "cost": 300,
+   "category": "Mobility",
+   "tier": "basic",
+   "stats": {
+    "moveSpeed": 0.5
+   },
+   "buildsFrom": [],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "brawlers_glove",
+   "name": "Brawler's Glove",
+   "description": "Lucky leather for heavy hits.",
+   "icon": "Axe",
+   "cost": 400,
+   "category": "Critical",
+   "tier": "basic",
+   "stats": {
+    "critChance": 0.1
+   },
+   "buildsFrom": [],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "rejuvenation_bead",
+   "name": "Rejuvenation Bead",
+   "description": "Slowly knits wounds shut.",
+   "icon": "Heart",
+   "cost": 350,
+   "category": "Support",
+   "tier": "basic",
+   "stats": {
+    "healthRegen": 3
+   },
+   "buildsFrom": [],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "faerie_charm",
+   "name": "Faerie Charm",
+   "description": "A whisper of endless mana.",
+   "icon": "Wind",
+   "cost": 300,
+   "category": "Support",
+   "tier": "basic",
+   "stats": {
+    "manaRegen": 2
+   },
+   "buildsFrom": [],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "bf_sword",
+   "name": "B.F. Sword",
+   "description": "A huge sword. Huge damage.",
+   "icon": "Sword",
+   "cost": 1300,
+   "category": "Attack",
+   "tier": "intermediate",
+   "stats": {
+    "damage": 40
+   },
+   "buildsFrom": [],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "giants_belt",
+   "name": "Giant's Belt",
+   "description": "Bulk up like a giant.",
+   "icon": "Shield",
+   "cost": 1000,
+   "category": "Defense",
+   "tier": "intermediate",
+   "stats": {
+    "health": 350
+   },
+   "buildsFrom": [],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "zeal",
+   "name": "Zeal",
+   "description": "Frenzied attack speed and luck.",
+   "icon": "Wind",
+   "cost": 1100,
+   "category": "Critical",
+   "tier": "intermediate",
+   "stats": {
+    "attackSpeed": 0.2,
+    "critChance": 0.15
+   },
+   "buildsFrom": [
+    "dagger",
+    "brawlers_glove"
+   ],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "chain_vest",
+   "name": "Chain Vest",
+   "description": "Serious plate for serious fights.",
+   "icon": "Shield",
+   "cost": 900,
+   "category": "Defense",
+   "tier": "intermediate",
+   "stats": {
+    "armor": 50
+   },
+   "buildsFrom": [
+    "cloth_armor"
+   ],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "blasting_wand",
+   "name": "Blasting Wand",
+   "description": "Point and delete.",
+   "icon": "Zap",
+   "cost": 900,
+   "category": "Magic",
+   "tier": "intermediate",
+   "stats": {
+    "abilityPower": 45
+   },
+   "buildsFrom": [
+    "amplifying_tome"
+   ],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "kindlegem",
+   "name": "Kindlegem",
+   "description": "Health and faster spells.",
+   "icon": "Gem",
+   "cost": 900,
+   "category": "Hybrid",
+   "tier": "intermediate",
+   "stats": {
+    "health": 200,
+    "cooldownReduction": 0.1
+   },
+   "buildsFrom": [
+    "ruby_crystal"
+   ],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "swift_boots",
+   "name": "Swift Boots",
+   "description": "Enchanted stride.",
+   "icon": "Footprints",
+   "cost": 900,
+   "category": "Mobility",
+   "tier": "intermediate",
+   "stats": {
+    "moveSpeed": 1
+   },
+   "buildsFrom": [
+    "boots"
+   ],
+   "unique": false,
+   "active": null
+  },
+  {
+   "id": "infinity_edge",
+   "name": "Infinity Edge",
+   "description": "Critical strikes devastate.",
+   "icon": "Swords",
+   "cost": 3000,
+   "category": "Critical",
+   "tier": "legendary",
+   "stats": {
+    "damage": 70,
+    "critChance": 0.25,
+    "critDamage": 0.5
+   },
+   "buildsFrom": [
+    "bf_sword",
+    "brawlers_glove"
+   ],
+   "unique": true,
+   "active": null
+  },
+  {
+   "id": "warmogs",
+   "name": "Warmog's Armor",
+   "description": "An ocean of health.",
+   "icon": "Heart",
+   "cost": 2800,
+   "category": "Defense",
+   "tier": "legendary",
+   "stats": {
+    "health": 800,
+    "healthRegen": 8
+   },
+   "buildsFrom": [
+    "giants_belt",
+    "ruby_crystal"
+   ],
+   "unique": true,
+   "active": null
+  },
+  {
+   "id": "rabadons",
+   "name": "Rabadon's Deathcap",
+   "description": "Overwhelming arcane might.",
+   "icon": "Crown",
+   "cost": 3000,
+   "category": "Magic",
+   "tier": "legendary",
+   "stats": {
+    "abilityPower": 110
+   },
+   "buildsFrom": [
+    "blasting_wand",
+    "amplifying_tome"
+   ],
+   "unique": true,
+   "active": null
+  },
+  {
+   "id": "trinity_force",
+   "name": "Trinity Force",
+   "description": "Power in perfect balance.",
+   "icon": "Star",
+   "cost": 3200,
+   "category": "Hybrid",
+   "tier": "legendary",
+   "stats": {
+    "damage": 35,
+    "attackSpeed": 0.25,
+    "health": 300,
+    "cooldownReduction": 0.15
+   },
+   "buildsFrom": [
+    "long_sword",
+    "zeal",
+    "kindlegem"
+   ],
+   "unique": true,
+   "active": null
+  },
+  {
+   "id": "guardian_angel",
+   "name": "Guardian Angel",
+   "description": "Aegis of the fallen. Active: divine shield.",
+   "icon": "Shield",
+   "cost": 2800,
+   "category": "Hybrid",
+   "tier": "legendary",
+   "stats": {
+    "damage": 50,
+    "armor": 60
+   },
+   "buildsFrom": [
+    "bf_sword",
+    "chain_vest"
+   ],
+   "unique": true,
+   "active": {
+    "name": "Divine Shield",
+    "description": "Gain a 400-point shield for 4s.",
+    "effect": "SHIELD",
+    "value": 400,
+    "duration": 4000,
+    "cooldown": 90000
+   }
+  },
+  {
+   "id": "shurelyas",
+   "name": "Shurelya's Reverie",
+   "description": "Winds carry the team. Active: burst of speed.",
+   "icon": "Wind",
+   "cost": 2400,
+   "category": "Support",
+   "tier": "legendary",
+   "stats": {
+    "health": 300,
+    "manaRegen": 5,
+    "cooldownReduction": 0.15
+   },
+   "buildsFrom": [
+    "kindlegem",
+    "faerie_charm"
+   ],
+   "unique": false,
+   "active": {
+    "name": "Inspire",
+    "description": "+2.5 move speed for 3s.",
+    "effect": "HASTE",
+    "value": 2.5,
+    "duration": 3000,
+    "cooldown": 60000
+   }
+  },
+  {
+   "id": "redemption",
+   "name": "Redemption",
+   "description": "Light mends all wounds. Active: heal.",
+   "icon": "Sun",
+   "cost": 2200,
+   "category": "Support",
+   "tier": "legendary",
+   "stats": {
+    "health": 300,
+    "magicResistance": 30
+   },
+   "buildsFrom": [
+    "rejuvenation_bead",
+    "faerie_charm"
+   ],
+   "unique": false,
+   "active": {
+    "name": "Mend",
+    "description": "Restore 400 health instantly.",
+    "effect": "HEAL",
+    "value": 400,
+    "duration": 0,
+    "cooldown": 75000
+   }
+  },
+  {
+   "id": "hextech_gunblade",
+   "name": "Hextech Gunblade",
+   "description": "Blade and bolt as one. Active: arcane burst.",
+   "icon": "Zap",
+   "cost": 2600,
+   "category": "Hybrid",
+   "tier": "legendary",
+   "stats": {
+    "damage": 45,
+    "abilityPower": 60
+   },
+   "buildsFrom": [
+    "bf_sword",
+    "blasting_wand"
+   ],
+   "unique": true,
+   "active": {
+    "name": "Arcane Burst",
+    "description": "Blast nearby enemies for 250 magic damage.",
+    "effect": "DAMAGE",
+    "value": 250,
+    "duration": 0,
+    "radius": 300,
+    "cooldown": 60000
+   }
+  },
+  {
+   "id": "quicksilver",
+   "name": "Quicksilver Sash",
+   "description": "Slip every chain. Active: cleanse.",
+   "icon": "Sparkles",
+   "cost": 2000,
+   "category": "Support",
+   "tier": "legendary",
+   "stats": {
+    "magicResistance": 40,
+    "attackSpeed": 0.15
+   },
+   "buildsFrom": [
+    "null_magic_mantle",
+    "dagger"
+   ],
+   "unique": false,
+   "active": {
+    "name": "Cleanse",
+    "description": "Remove all stuns, roots and slows.",
+    "effect": "CLEANSE",
+    "value": 0,
+    "duration": 0,
+    "cooldown": 75000
+   }
+  }
+ ]
+}

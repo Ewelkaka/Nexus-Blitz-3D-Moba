@@ -83,5 +83,57 @@ namespace AetherGame.UI
             if (string.IsNullOrEmpty(heroId)) return "?";
             return heroId.Substring(0, 1).ToUpperInvariant();
         }
+
+        // XP curve mirror (game/progression.ts: 280 + level*100; golden vectors).
+        public static int XpForNext(int level)
+        {
+            return 280 + level * 100;
+        }
+
+        public static string XpText(int xp, int level)
+        {
+            return $"{xp} / {XpForNext(level)} XP";
+        }
+
+        public static string ItemDetail(AetherNet.ItemDto item)
+        {
+            if (item == null) return "Select an item.";
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine(item.name);
+            sb.AppendLine($"{item.cost}g · {item.category} · {item.tier}");
+            sb.AppendLine(item.description ?? "");
+            var s = item.stats;
+            if (s != null) {
+                AppendStat(sb, s.damage, "damage");
+                AppendStat(sb, s.health, "health");
+                AppendStat(sb, s.armor, "armor");
+                AppendStat(sb, s.magicResistance, "magic resist");
+                AppendStat(sb, s.maxMana, "mana");
+                AppendStat(sb, s.abilityPower, "ability power");
+                AppendStat(sb, s.attackSpeed, "attack speed");
+                AppendStat(sb, s.moveSpeed, "move speed");
+                AppendStat(sb, s.critChance, "crit chance");
+                AppendStat(sb, s.critDamage, "crit damage");
+                AppendStat(sb, s.healthRegen, "HP regen");
+                AppendStat(sb, s.manaRegen, "mana regen");
+                AppendStat(sb, s.cooldownReduction, "CDR");
+            }
+            if (item.buildsFrom != null && item.buildsFrom.Length > 0) {
+                sb.Append("Builds from: ").AppendLine(string.Join(", ", item.buildsFrom));
+            }
+            if (item.unique) sb.AppendLine("UNIQUE");
+            if (item.active != null) {
+                sb.AppendLine($"ACTIVE: {item.active.name} — {item.active.description}");
+            }
+            return sb.ToString();
+        }
+
+        private static void AppendStat(System.Text.StringBuilder sb, float v, string name)
+        {
+            if (Mathf.Abs(v) > 0.0001f) {
+                sb.Append("+").Append(v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+                sb.Append(' ').AppendLine(name);
+            }
+        }
     }
 }

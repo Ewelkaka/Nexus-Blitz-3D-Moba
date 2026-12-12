@@ -36,29 +36,42 @@ namespace AetherGame.UI
 
         public int ActiveDots { get; private set; }
 
-        public void Refresh(IEnumerable<AetherNet.EntityDto> entities, string myEntityId)
+        public void Refresh(IEnumerable<AetherNet.EntityDto> entities, string myEntityId,
+            IEnumerable<AetherNet.WardDto> wards = null)
         {
             int n = 0;
             if (entities != null) {
                 foreach (var e in entities) {
                     if (e?.pos == null || n >= PoolSize) continue;
                     var p = UiFormat.MinimapPos(e.pos.x, e.pos.y, MapW, MapH);
-                    float s = UiFormat.DotSize(e.type);
-                    var img = _dots[n];
-                    var rt = img.GetComponent<RectTransform>();
-                    rt.anchorMin = new Vector2(0f, 0f);
-                    rt.anchorMax = new Vector2(0f, 0f);
-                    rt.anchoredPosition = new Vector2(p.x, p.y);
-                    rt.sizeDelta = new Vector2(s, s);
-                    img.color = e.id == myEntityId ? Color.white
+                    n = PlaceDot(n, p, UiFormat.DotSize(e.type),
+                        e.id == myEntityId ? Color.white
                         : e.team == "BLUE" ? Color.cyan
-                        : e.team == "RED" ? Color.red : Color.gray;
-                    img.enabled = true;
-                    n++;
+                        : e.team == "RED" ? Color.red : Color.gray);
+                }
+            }
+            if (wards != null) {
+                foreach (var w in wards) {
+                    if (w == null || n >= PoolSize) continue;
+                    var p = UiFormat.MinimapPos(w.x, w.y, MapW, MapH);
+                    n = PlaceDot(n, p, 4f, UiTheme.Teal);
                 }
             }
             for (int i = n; i < PoolSize; i++) _dots[i].enabled = false;
             ActiveDots = n;
+        }
+
+        private int PlaceDot(int n, Vector2 p, float s, Color c)
+        {
+            var img = _dots[n];
+            var rt = img.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 0f);
+            rt.anchorMax = new Vector2(0f, 0f);
+            rt.anchoredPosition = p;
+            rt.sizeDelta = new Vector2(s, s);
+            img.color = c;
+            img.enabled = true;
+            return n + 1;
         }
     }
 }
