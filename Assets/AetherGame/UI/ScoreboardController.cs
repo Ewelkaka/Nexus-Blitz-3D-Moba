@@ -30,7 +30,16 @@ namespace AetherGame.UI
             trt.offsetMin = new Vector2(0f, -52f);
             trt.offsetMax = new Vector2(0f, -8f);
             _title.text = "SCOREBOARD";
+            UiTheme.Border(_root, UiTheme.Gold);
             for (int i = 0; i < 10; i++) {
+                if (i % 2 == 0) {
+                    var zebra = UiTheme.MakePanel(_root.transform, "Zebra" + i, new Color(1f, 1f, 1f, 0.03f));
+                    var zrt = zebra.GetComponent<RectTransform>();
+                    zrt.anchorMin = new Vector2(0f, 1f);
+                    zrt.anchorMax = new Vector2(1f, 1f);
+                    zrt.offsetMin = new Vector2(12f, -84f - 28f * i);
+                    zrt.offsetMax = new Vector2(-12f, -60f - 28f * i);
+                }
                 var t = UiTheme.Label(_root.transform, "Row" + i, UiTheme.BodySize, UiTheme.Text, TextAnchor.MiddleLeft);
                 var rrt = t.GetComponent<RectTransform>();
                 rrt.anchorMin = new Vector2(0f, 1f);
@@ -39,6 +48,7 @@ namespace AetherGame.UI
                 rrt.offsetMax = new Vector2(-24f, -60f - 28f * i);
                 _rows.Add(t);
             }
+            UiFader.Attach(_root);
             _root.SetActive(false);
         }
 

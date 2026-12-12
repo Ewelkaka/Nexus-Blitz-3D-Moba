@@ -17,6 +17,7 @@ namespace AetherGame.UI
         public void Build(Transform parent)
         {
             var bg = UiTheme.MakePanel(transform, "Map", new Color(0.03f, 0.04f, 0.07f, 0.85f));
+            UiTheme.Border(bg, new Color(0.35f, 0.28f, 0.16f));
             var rt = bg.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(1f, 0f);
             rt.anchorMax = new Vector2(1f, 0f);
@@ -30,6 +31,7 @@ namespace AetherGame.UI
                 img.enabled = false;
                 _dots.Add(img);
             }
+            UiFader.Attach(gameObject);
         }
 
         public int ActiveDots { get; private set; }

@@ -129,6 +129,64 @@ namespace AetherGame.Tests.PlayMode
             Object.DestroyImmediate(sbGo);
         }
 
+        private static Rect ScreenRect(string path)
+        {
+            var go = GameObject.Find(path);
+            Assert.IsNotNull(go, "find " + path);
+            var rt = go.GetComponent<RectTransform>();
+            var corners = new Vector3[4];
+            rt.GetWorldCorners(corners);
+            float x0 = Mathf.Min(corners[0].x, corners[2].x);
+            float x1 = Mathf.Max(corners[0].x, corners[2].x);
+            float y0 = Mathf.Min(corners[0].y, corners[2].y);
+            float y1 = Mathf.Max(corners[0].y, corners[2].y);
+            return new Rect(x0, y0, x1 - x0, y1 - y0);
+        }
+
+        [UnityTest]
+        public IEnumerator Layout_NoOverlapsAndInsideScreen()
+        {
+            var mgr = GetManager();
+            yield return null;
+            mgr.ShowFor(AetherNet.ClientPhase.InGame);
+            yield return null; // let layout groups settle
+            var plate = ScreenRect("UIManager/Canvas/HUD/HeroPlate");
+            var abilities = ScreenRect("UIManager/Canvas/HUD/Abilities");
+            var map = ScreenRect("UIManager/Canvas/Minimap/Map");
+            var feed = ScreenRect("UIManager/Canvas/HUD/Feed");
+            Assert.IsFalse(plate.Overlaps(abilities), "plate vs abilities");
+            Assert.IsFalse(plate.Overlaps(map), "plate vs minimap");
+            Assert.IsFalse(abilities.Overlaps(map), "abilities vs minimap");
+            Assert.IsFalse(feed.Overlaps(plate), "feed vs plate");
+            var screen = new Rect(0f, 0f, Screen.width, Screen.height);
+            Assert.IsTrue(screen.Contains(new Vector2(plate.center.x, plate.center.y)), "plate on screen");
+            Assert.IsTrue(screen.Contains(new Vector2(map.center.x, map.center.y)), "map on screen");
+            // Gold card frame present (start card is the reference style).
+            mgr.ShowFor(AetherNet.ClientPhase.Disconnected);
+            yield return null;
+            var card = GameObject.Find("UIManager/Canvas/Start/Root/Card");
+            Assert.IsNotNull(card.GetComponent<UnityEngine.UI.Outline>(), "card border");
+        }
+
+        [UnityTest]
+        public IEnumerator Polish_FaderCompletesAndButtonsHaveStates()
+        {
+            var mgr = GetManager();
+            yield return null;
+            mgr.ShowFor(AetherNet.ClientPhase.Disconnected);
+            yield return new WaitForSecondsRealtime(0.4f);
+            var startGo = GameObject.Find("UIManager/Canvas/Start");
+            var cg = startGo.GetComponent<CanvasGroup>();
+            Assert.IsNotNull(cg, "start fader group");
+            Assert.AreEqual(1f, cg.alpha, 0.001f, "fade completes");
+            var connect = GameObject.Find("UIManager/Canvas/Start/Root/Card/Connect")
+                .GetComponent<UnityEngine.UI.Button>();
+            Assert.AreNotEqual(connect.colors.normalColor, connect.colors.highlightedColor, "hover state");
+            Assert.AreNotEqual(connect.colors.normalColor, connect.colors.disabledColor, "disabled state");
+            Assert.IsNotNull(GameObject.Find("UIManager/Canvas/Start/Root/Card/Connect")
+                .GetComponent<UnityEngine.UI.Outline>(), "button border");
+        }
+
         [UnityTest]
         public IEnumerator Pause_TogglesAndQualityPersists()
         {

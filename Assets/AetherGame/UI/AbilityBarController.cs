@@ -31,6 +31,7 @@ namespace AetherGame.UI
         {
             foreach (var key in Keys) {
                 var cell = UiTheme.MakePanel(parent, "Ability_" + key, UiTheme.PanelLight);
+                UiTheme.Border(cell, new Color(0.35f, 0.28f, 0.16f), 1.5f);
                 var bg = cell.GetComponent<Image>();
                 var keyLabel = UiTheme.Label(cell.transform, "Key", UiTheme.BodySize, UiTheme.Gold);
                 PlaceFull(keyLabel.GetComponent<RectTransform>());

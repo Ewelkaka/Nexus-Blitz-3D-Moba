@@ -52,6 +52,20 @@ namespace AetherGame.UI
             if (Instance == this) Instance = null;
         }
 
+        private static GameObject StretchContainer(Transform parent, string name)
+        {
+            // Fresh RectTransforms default to a degenerate rect; panels
+            // anchor their children to these containers, so stretch them.
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            return go;
+        }
+
         private void BuildCanvas()
         {
             var canvasGo = new GameObject("Canvas", typeof(RectTransform),
@@ -65,33 +79,27 @@ namespace AetherGame.UI
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            var startGo = new GameObject("Start", typeof(RectTransform));
-            startGo.transform.SetParent(canvasGo.transform, false);
+            var startGo = StretchContainer(canvasGo.transform, "Start");
             _start = startGo.AddComponent<StartPanelController>();
             _start.Build(startGo.transform);
 
-            var draftGo = new GameObject("Draft", typeof(RectTransform));
-            draftGo.transform.SetParent(canvasGo.transform, false);
+            var draftGo = StretchContainer(canvasGo.transform, "Draft");
             _draft = draftGo.AddComponent<DraftPanelController>();
             _draft.Build(draftGo.transform);
 
-            var hudGo = new GameObject("HUD", typeof(RectTransform));
-            hudGo.transform.SetParent(canvasGo.transform, false);
+            var hudGo = StretchContainer(canvasGo.transform, "HUD");
             _hud = hudGo.AddComponent<HudController>();
             _hud.Build(hudGo.transform);
 
-            var mapGo = new GameObject("Minimap", typeof(RectTransform));
-            mapGo.transform.SetParent(canvasGo.transform, false);
+            var mapGo = StretchContainer(canvasGo.transform, "Minimap");
             _minimap = mapGo.AddComponent<MinimapController>();
             _minimap.Build(mapGo.transform);
 
-            var sbGo = new GameObject("Scoreboard", typeof(RectTransform));
-            sbGo.transform.SetParent(canvasGo.transform, false);
+            var sbGo = StretchContainer(canvasGo.transform, "Scoreboard");
             _scoreboard = sbGo.AddComponent<ScoreboardController>();
             _scoreboard.Build(sbGo.transform);
 
-            var pauseGo = new GameObject("Pause", typeof(RectTransform));
-            pauseGo.transform.SetParent(canvasGo.transform, false);
+            var pauseGo = StretchContainer(canvasGo.transform, "Pause");
             _pause = pauseGo.AddComponent<PauseMenuController>();
             _pause.Build(pauseGo.transform);
         }

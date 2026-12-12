@@ -16,6 +16,7 @@ namespace AetherGame.UI
         public void Build(Color fillColor, int labelSize)
         {
             var bgGo = UiTheme.MakePanel(transform, "Back", UiTheme.Back);
+            UiTheme.Border(bgGo, new Color(0f, 0f, 0f, 0.9f), 1f);
             Stretch(bgGo.GetComponent<RectTransform>());
             _fill = UiTheme.BarFill(transform, "Fill", fillColor);
             _label = UiTheme.Label(transform, "Label", labelSize, UiTheme.Text);
