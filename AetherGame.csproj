@@ -65,6 +65,7 @@
     <Compile Include="Assets\AetherGame\TerrainArt.cs" />
     <Compile Include="Assets\AetherGame\SliceUI.cs" />
     <Compile Include="Assets\AetherGame\MinionArt.cs" />
+    <Compile Include="Assets\AetherGame\GovernorCore.cs" />
     <Compile Include="Assets\AetherGame\MonsterArt.cs" />
     <Compile Include="Assets\AetherGame\DeviceTierManager.cs" />
   </ItemGroup>

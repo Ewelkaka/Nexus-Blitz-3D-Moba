@@ -26,18 +26,7 @@ namespace AetherGame
         public QualityTier Effective { get; private set; }
 
         private QualityTier _ceiling = QualityTier.ULTRA;
-        private float _windowAcc;
-        private int _windowFrames;
-        private int _badWindows;
-        private int _goodWindows;
-        private float _lastChange;
-
-        private const int WindowFrames = 240;
-        private const float DownFps = 25f;
-        private const float UpFps = 55f;
-        private const int DownWindows = 1;
-        private const int UpWindows = 3;
-        private const float CooldownSec = 30f;
+        private readonly GovernorCore _governor = new GovernorCore();
 
         private void Awake()
         {
@@ -100,38 +89,9 @@ namespace AetherGame
         private void Update()
         {
             if (!IsAuto) return;
-            float dt = Time.unscaledDeltaTime;
-            if (!(dt > 0f) || !(dt < 1f)) return; // ignore hitches/pauses
-            _windowAcc += dt;
-            _windowFrames++;
-            if (_windowFrames < WindowFrames) return;
-            float avgFps = _windowFrames / _windowAcc;
-            _windowAcc = 0f;
-            _windowFrames = 0;
-
-            int idx = (int)Effective;
-            if (avgFps < DownFps) {
-                _goodWindows = 0;
-                _badWindows++;
-                if (_badWindows >= DownWindows && idx > (int)QualityTier.LOW
-                    && Time.unscaledTime - _lastChange >= CooldownSec) {
-                    _badWindows = 0;
-                    _lastChange = Time.unscaledTime;
-                    ApplyTier((QualityTier)(idx - 1));
-                }
-            } else if (avgFps > UpFps) {
-                _badWindows = 0;
-                _goodWindows++;
-                if (_goodWindows >= UpWindows && idx < (int)_ceiling
-                    && Time.unscaledTime - _lastChange >= CooldownSec) {
-                    _goodWindows = 0;
-                    _lastChange = Time.unscaledTime;
-                    ApplyTier((QualityTier)(idx + 1));
-                }
-            } else {
-                _badWindows = 0;
-                _goodWindows = 0;
-            }
+            int next = _governor.Push(Time.unscaledDeltaTime, Time.unscaledTime,
+                (int)Effective, (int)_ceiling, (int)QualityTier.LOW);
+            if (next >= 0) ApplyTier((QualityTier)next);
         }
     }
 }

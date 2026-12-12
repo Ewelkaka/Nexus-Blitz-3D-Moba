@@ -184,6 +184,29 @@ namespace AetherGame.Tests.PlayMode
             Assert.AreEqual(QualityProfile.For(mgr.Effective).qualityLevel, level, "level matches tier");
         }
 
+        // DeviceTier validation: every tier applies its built-in level
+        // live (headless-safe: no GPU work, only QualitySettings state).
+        [UnityTest]
+        public IEnumerator DeviceTier_AllTiersApplyLive()
+        {
+            yield return null;
+            var mgr = DeviceTierManager.Instance;
+            Assert.IsNotNull(mgr, "manager bootstrapped");
+            foreach (QualityTier t in System.Enum.GetValues(typeof(QualityTier))) {
+                mgr.SetTier(t);
+                yield return null;
+                Assert.AreEqual(t, mgr.Effective, "effective " + t);
+                Assert.IsFalse(mgr.IsAuto, "manual sticks " + t);
+                Assert.AreEqual(QualityProfile.For(t).qualityLevel,
+                    QualitySettings.GetQualityLevel(), "level " + t);
+            }
+            mgr.SetAuto();
+            yield return null;
+            Assert.IsTrue(mgr.IsAuto, "back to auto");
+            Assert.AreEqual(QualityProfile.For(mgr.Effective).qualityLevel,
+                QualitySettings.GetQualityLevel(), "auto level applied");
+        }
+
         [UnityTest]
         public IEnumerator Slice_LiveMatch_TwoPlayers()
         {
