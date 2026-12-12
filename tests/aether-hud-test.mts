@@ -63,6 +63,11 @@ check('tower destroyed announced', !!towerA);
 check('tower announce carries team', towerA?.team === Team.RED, String(towerA?.team));
 
 // 6. Nexus under attack warning (throttled)
+// Legal preconditions (D5 shield fix): warning needs real damage,
+// which needs defenses down first.
+for (const e of engine.entities.values()) {
+  if (e.team === Team.BLUE && (e.type === EntityType.TOWER || e.type === EntityType.INHIBITOR)) e.isDead = true;
+}
 const bn = engine.entities.get('blue-nexus')!;
 bn.health = bn.maxHealth;
 const foe2 = engine.entities.get('enemy-champ')!;

@@ -224,6 +224,10 @@ P().pos = { x: 1500, y: 700 };
   for (const id of [...camp.monsterIds]) slay(engine, id, 'player-1');
   const rn = engine.entities.get('red-nexus')!;
   rn.health = 1;
+  // Legal preconditions (D5 shield fix): nexus kill needs defenses down.
+  for (const e of engine.entities.values()) {
+    if (e.team === Team.RED && (e.type === EntityType.TOWER || e.type === EntityType.INHIBITOR)) e.isDead = true;
+  }
   engine.projectiles.push({
     id: 't-end', pos: { x: rn.pos.x, y: rn.pos.y }, angle: 0, speed: 1,
     damage: 99999, team: Team.BLUE, sourceId: 'player-1', range: 500, distanceTravelled: 0,

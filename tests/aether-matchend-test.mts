@@ -22,6 +22,10 @@ engine.on('game_over', (d: any) => { gameOverCount++; lastPayload = d; });
 const redNexus = engine.entities.get('red-nexus')!;
 redNexus.health = 1;
 const killer = engine.entities.get('player-1')!;
+// Legal preconditions: shield drops only with defenses down (D5 fix).
+for (const e of engine.entities.values()) {
+  if (e.team === Team.RED && (e.type === EntityType.TOWER || e.type === EntityType.INHIBITOR)) e.isDead = true;
+}
 // Point-blank projectile: starts inside the target's radius so the real
 // projectile-collision path (not a direct flag flip) registers the kill.
 engine.projectiles.push({
@@ -117,6 +121,9 @@ let over2Count = 0;
 engine.on('game_over', (d: any) => { over2Count++; over2 = d; });
 const blueNexus = engine.entities.get('blue-nexus')!;
 blueNexus.health = 1;
+for (const e of engine.entities.values()) {
+  if (e.team === Team.BLUE && (e.type === EntityType.TOWER || e.type === EntityType.INHIBITOR)) e.isDead = true;
+}
 engine.projectiles.push({
   id: 'test-proj-3',
   pos: { x: blueNexus.pos.x - 5, y: blueNexus.pos.y },
@@ -143,6 +150,61 @@ engine.winningTeam = null;
 engine.gameOverAt = 0;
 for (let i = 0; i < 10; i++) engine.update(); // must not throw, must not spawn
 check('menu exit stable (no entities, no crash)', engine.entities.size === 0);
+
+// 8. Nexus gating: invulnerable while any same-team tower/inhibitor
+// lives; damageable once all are down; dead nexus takes no more.
+engine.init('valkyrie');
+engine.multiplayer = true;
+const gated = engine.entities.get('red-nexus')!;
+const gatedHp = gated.health;
+let gatedOver = 0;
+engine.on('game_over', () => { gatedOver++; });
+const mkProj = (id: string) => ({
+  id,
+  pos: { x: gated.pos.x + 5, y: gated.pos.y },
+  angle: Math.PI,
+  speed: 10,
+  damage: 99999,
+  team: Team.BLUE,
+  sourceId: 'player-1',
+  range: 500,
+  distanceTravelled: 0,
+});
+engine.projectiles.push(mkProj('test-proj-g1') as any);
+for (let i = 0; i < 30; i++) engine.update();
+check('nexus immune with defenses up', gated.health === gatedHp && !gated.isDead, `hp=${gated.health}`);
+check('no game_over while gated', gatedOver === 0 && (engine.gameState as GameState) === GameState.IN_GAME);
+// Knock out every RED tower/inhibitor (state setup), then strike again.
+for (const e of engine.entities.values()) {
+  if (e.team === Team.RED && (e.type === EntityType.TOWER || e.type === EntityType.INHIBITOR)) e.isDead = true;
+}
+engine.projectiles.push(mkProj('test-proj-g2') as any);
+for (let i = 0; i < 30; i++) engine.update();
+check('nexus falls with defenses down', gated.isDead && (engine.gameState as GameState) === GameState.VICTORY);
+check('game_over fired once', gatedOver === 1, `count=${gatedOver}`);
+// Dead-structure guard while IN_GAME (fresh sim): a corpse takes no
+// damage and is never double-counted, via the real projectile path.
+engine.init('valkyrie');
+engine.multiplayer = true;
+const corpse = [...engine.entities.values()].find(e => e.type === EntityType.TOWER && e.team === Team.RED)!;
+corpse.isDead = true;
+const corpseHp = corpse.health;
+const corpseCount = engine.towersDestroyed[Team.RED];
+engine.projectiles.push({
+  id: 'test-proj-g3',
+  pos: { x: corpse.pos.x + 5, y: corpse.pos.y },
+  angle: Math.PI,
+  speed: 10,
+  damage: 99999,
+  team: Team.BLUE,
+  sourceId: 'player-1',
+  range: 500,
+  distanceTravelled: 0,
+} as any);
+for (let i = 0; i < 30; i++) engine.update();
+check('dead tower takes no more damage', corpse.health === corpseHp, `hp=${corpse.health}`);
+check('dead tower not recounted', engine.towersDestroyed[Team.RED] === corpseCount);
+check('still IN_GAME', (engine.gameState as GameState) === GameState.IN_GAME);
 
 console.log(failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);

@@ -379,6 +379,12 @@ export class GameEngine {
     this.entities.set('red-nexus', redNexus);
     this.pathfinder.markObstacle(redNexus.pos, redNexus.radius);
 
+    // Practice-mode sparring bot only: when a players roster is given, every
+    // champion comes from that roster (multiplayer) and no bot spawns — it
+    // used to leak in as an idle extra RED body (farmable, summary-polluting).
+    // Keyed on the roster (same condition as the init branch above), not the
+    // multiplayer flag, so headless practice inits keep their bot. See D5.
+    if (!players || players.length === 0) {
     // Create Enemy Champion (pre-rolled by the draft when provided)
     const enemyHero = HEROES.find(h => h.id === enemyHeroId) ?? HEROES[Math.floor(Math.random() * HEROES.length)];
     const enemyAbilities = getHeroAbilities(enemyHero.id);
@@ -432,6 +438,7 @@ export class GameEngine {
       }
     });
     this.aiControllers.set(enemyChampId, new AIChampionController(this, enemyChampId));
+    } // end practice-bot guard
 
     // Create Towers
     this.spawnTower(Team.BLUE, { x: 800, y: GAME_CONFIG.MAP_HEIGHT / 2 });
@@ -744,6 +751,18 @@ export class GameEngine {
       this.createMinion(Team.BLUE, lane, MinionType.RANGED, 3);
       this.createMinion(Team.RED, lane, MinionType.RANGED, 3);
     });
+  }
+
+  // Nexus shield (single source of truth): a Nexus is invulnerable
+  // while ANY same-team tower or inhibitor stands. Every damage path
+  // (melee, projectile, AoE) must consult this — see D5 report.
+  isNexusShielded(target: Entity): boolean {
+    if (target.type !== EntityType.NEXUS) return false;
+    for (const e of this.entities.values()) {
+      if (!e.isDead && e.team === target.team &&
+        (e.type === EntityType.TOWER || e.type === EntityType.INHIBITOR)) return true;
+    }
+    return false;
   }
 
   checkGameEnd() {
@@ -1607,6 +1626,7 @@ export class GameEngine {
       // Collision check
       for (const entity of this.entities.values()) {
         if (entity.team !== p.team && !entity.isDead && getDistance(p.pos, entity.pos) < entity.radius) {
+          if (this.isNexusShielded(entity)) { hit = true; break; } // shielded: fizzle
           const dtype = p.damageType ?? DamageType.PHYSICAL;
           const src = p.sourceId ? this.entities.get(p.sourceId) : undefined;
           const res = this.resolveHit(src, entity, p.damage, dtype, true, true, now);
@@ -2604,6 +2624,7 @@ export class GameEngine {
     const scaledBase = damage + (attacker.abilityPower || 0) * 0.6;
     for (const entity of this.entities.values()) {
       if (entity.team !== attacker.team && !entity.isDead && getDistance(center, entity.pos) < radius) {
+        if (this.isNexusShielded(entity)) continue;
         const final = this.resolveHit(attacker, entity, scaledBase, DamageType.MAGICAL, false, false).damage;
         entity.health -= final;
         entity.lastDamageTime = Date.now();

@@ -15,17 +15,8 @@ export class CombatManager implements System {
   dealDamage(target: Entity, damageData: DamageData) {
     if (target.isDead) return;
 
-    // Nexus is invulnerable if there are any alive towers or inhibitors of the same team
-    if (target.type === EntityType.NEXUS) {
-      const hasDefenses = Array.from(this.engine.entities.values()).some(e => 
-        !e.isDead && 
-        e.team === target.team && 
-        (e.type === EntityType.TOWER || e.type === EntityType.INHIBITOR)
-      );
-      if (hasDefenses) {
-        return; // Ignore damage
-      }
-    }
+    // Nexus shield: shared rule on the engine (D5: was only enforced here).
+    if (this.engine.isNexusShielded(target)) return;
 
     let finalDamage = damageData.amount;
     // Apply resistance
