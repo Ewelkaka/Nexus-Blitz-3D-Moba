@@ -59,6 +59,30 @@ check('pool caps scale', scaledPoolCap(12) >= 1 && scaledPoolCap(12) <= 12);
   // Mid-range resets; tab gaps ignored.
   const m3 = new TierMonitor('HIGH');
   check('tab gap ignored', m3.push(5000, 0, 'HIGH') === null);
+
+  // Anti-flap stress: fast downgrade fires once, then cooldown holds
+  // through oscillation; recovery needs 3 consecutive good windows.
+  const m4 = new TierMonitor('HIGH', 'LOW', { ...DEFAULT_MONITOR, windowFrames: 10, cooldownMs: 5000 });
+  let t = 10000;
+  let cur: 'MEDIUM' | 'LOW' = 'MEDIUM';
+  let switches = 0;
+  for (let w = 0; w < 8; w++) {
+    const dt = w % 2 === 0 ? 50 : 10; // alternate 20fps / 100fps
+    for (let i = 0; i < 10; i++) {
+      const s = m4.push(dt, t + i * 100, cur);
+      if (s !== null) { switches++; cur = s as 'MEDIUM' | 'LOW'; }
+    }
+    t += 1000;
+  }
+  check('oscillation switches at most once', switches <= 1, `${switches}`);
+  // From LOW: 2 good windows stay silent, the 3rd steps up.
+  const m5 = new TierMonitor('HIGH', 'LOW', { ...DEFAULT_MONITOR, windowFrames: 10, cooldownMs: 0 });
+  let silent: string | null = null;
+  for (let i = 0; i < 20; i++) silent = m5.push(10, i, 'LOW');
+  check('recovery needs 3 windows', silent === null);
+  let up2: string | null = null;
+  for (let i = 0; i < 10; i++) up2 = m5.push(10, 100 + i, 'LOW');
+  check('3rd good window steps up', up2 === 'MEDIUM', `${up2}`);
 }
 
 // 6. Store: manual wins, AUTO follows detection, reset restores AUTO.
