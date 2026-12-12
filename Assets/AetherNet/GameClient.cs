@@ -239,13 +239,7 @@ namespace AetherNet
             var lobby = JsonUtility.FromJson<LobbyDto>(json);
             if (lobby == null || string.IsNullOrEmpty(lobby.id)) return;
             LobbyId = lobby.id;
-            if (lobby.players != null && _net != null) {
-                foreach (var p in lobby.players) {
-                    if (p != null && p.id == _net.SocketId && !string.IsNullOrEmpty(p.team)) {
-                        MyTeam = p.team;
-                    }
-                }
-            }
+            PickOwnTeam(lobby);
             if (Phase == ClientPhase.Connecting) {
                 Phase = ClientPhase.Lobby;
                 Status = "lobby " + lobby.id + " — pick a hero";
@@ -266,10 +260,25 @@ namespace AetherNet
             Status = "match starting…";
         }
 
+        // Teams are assigned at match start; lobby_updated never carries
+        // them, so game_start is the only team source (D5: MyTeam was "").
+        private void PickOwnTeam(LobbyDto lobby)
+        {
+            if (lobby?.players == null || _net == null) return;
+            foreach (var p in lobby.players) {
+                if (p != null && p.id == _net.SocketId && !string.IsNullOrEmpty(p.team)) {
+                    MyTeam = p.team;
+                }
+            }
+        }
+
         private void OnGameStart(string json)
         {
             Phase = ClientPhase.InGame;
             Status = "in match";
+            try {
+                PickOwnTeam(JsonUtility.FromJson<LobbyDto>(json));
+            } catch { }
             if (!string.IsNullOrEmpty(LobbyId)) {
                 PlayerPrefs.SetString("aether.match", LobbyId);
                 PlayerPrefs.Save();

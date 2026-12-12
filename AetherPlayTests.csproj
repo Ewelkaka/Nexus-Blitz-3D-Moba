@@ -58,6 +58,7 @@
     <Compile Include="Assets\Tests\PlayMode\SlicePlayTests.cs" />
     <Compile Include="Assets\Tests\PlayMode\ShopLiveD4Tests.cs" />
     <Compile Include="Assets\Tests\PlayMode\ShopLiveTests.cs" />
+    <Compile Include="Assets\Tests\PlayMode\FullMatchD5Tests.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\Tests\PlayMode\AetherPlayTests.asmdef" />
