@@ -56,6 +56,8 @@
     <Compile Include="Assets\AetherGame\SliceArena.cs" />
     <Compile Include="Assets\AetherGame\StructureArt.cs" />
     <Compile Include="Assets\AetherGame\EntityViews.cs" />
+    <Compile Include="Assets\AetherGame\QualityProfile.cs" />
+    <Compile Include="Assets\AetherGame\DeviceCapabilities.cs" />
     <Compile Include="Assets\AetherGame\NetRules.cs" />
     <Compile Include="Assets\AetherGame\SliceCamera.cs" />
     <Compile Include="Assets\AetherGame\HeroView.cs" />
@@ -64,6 +66,7 @@
     <Compile Include="Assets\AetherGame\SliceUI.cs" />
     <Compile Include="Assets\AetherGame\MinionArt.cs" />
     <Compile Include="Assets\AetherGame\MonsterArt.cs" />
+    <Compile Include="Assets\AetherGame\DeviceTierManager.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\AetherGame\AetherGame.asmdef" />

@@ -67,6 +67,25 @@ namespace AetherGame
             }
         }
 
+        private void DrawQualityRow()
+        {
+            var mgr = DeviceTierManager.Instance;
+            string label = mgr == null
+                ? "Quality: …"
+                : "Quality: " + (mgr.IsAuto ? "AUTO → " + mgr.Effective : mgr.Effective.ToString());
+            GUILayout.Label(label);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Auto", GUILayout.Width(64))) {
+                if (mgr != null) mgr.SetAuto();
+            }
+            foreach (QualityTier t in System.Enum.GetValues(typeof(QualityTier))) {
+                if (GUILayout.Button(t.ToString(), GUILayout.Width(80))) {
+                    if (mgr != null) mgr.SetTier(t);
+                }
+            }
+            GUILayout.EndHorizontal();
+        }
+
         private void DrawAbility(AetherNet.GameClient client, AetherNet.EntityDto me, string key, AetherNet.AbilityStateDto ab)
         {
             GUILayout.BeginVertical(GUILayout.Width(52f));
@@ -119,6 +138,7 @@ namespace AetherGame
                     client.host = _host.Trim().Length > 0 ? _host.Trim() : "127.0.0.1";
                     client.Connect();
                 }
+                DrawQualityRow();
             }
             if (client.Phase == AetherNet.ClientPhase.Lobby
                 || client.Phase == AetherNet.ClientPhase.Draft) {

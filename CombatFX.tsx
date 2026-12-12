@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GameEngine } from './game/engine';
 import { Entity, DamageType, Team, HEROES } from './game/types';
 import { G, glowSpriteTex, runeCircleTex, beamMat, teamPalette } from './Materials';
+import { scaledPoolCap } from './game/qualityProfiles';
 
 // Combat VFX: short, pooled, honest one-shots driven by real engine events
 // (damage/kill/ability_cast) and entity state (lastAttackTime/isCasting).
@@ -103,10 +104,12 @@ function sparkColor(type: DamageType, heavy: boolean): string {
 }
 
 export const HitSparks: React.FC<{ engine: GameEngine }> = ({ engine }) => {
+  // Quality-scaled pool (parent remounts this tree on tier change).
+  const CAP = React.useMemo(() => scaledPoolCap(SPARK_MAX), []);
   const sprites = useRef<Array<THREE.Sprite | null>>([]);
   const mats = useRef<Array<THREE.SpriteMaterial | null>>([]);
   const live = useRef<Array<{ x: number; y: number; t0: number; heavy: boolean } | null>>(
-    Array.from({ length: SPARK_MAX }, () => null),
+    Array.from({ length: CAP }, () => null),
   );
   const cursor = useRef(0);
 
@@ -114,7 +117,7 @@ export const HitSparks: React.FC<{ engine: GameEngine }> = ({ engine }) => {
     return engine.on('damage', (data: DamageEvent) => {
       if (!data || !data.position || !(data.amount > 0)) return;
       const i = cursor.current;
-      cursor.current = (cursor.current + 1) % SPARK_MAX;
+      cursor.current = (cursor.current + 1) % CAP;
       const heavy = isHeavyHit(data.amount, data.targetMaxHealth);
       live.current[i] = { x: data.position.x, y: data.position.y, t0: Date.now(), heavy };
       const m = mats.current[i];
@@ -124,7 +127,7 @@ export const HitSparks: React.FC<{ engine: GameEngine }> = ({ engine }) => {
 
   useFrame(() => {
     const now = Date.now();
-    for (let i = 0; i < SPARK_MAX; i++) {
+    for (let i = 0; i < CAP; i++) {
       const s = live.current[i];
       const spr = sprites.current[i];
       const m = mats.current[i];
@@ -145,7 +148,7 @@ export const HitSparks: React.FC<{ engine: GameEngine }> = ({ engine }) => {
 
   return (
     <>
-      {Array.from({ length: SPARK_MAX }, (_, i) => (
+      {Array.from({ length: CAP }, (_, i) => (
         <sprite
           key={i}
           ref={(el) => { sprites.current[i] = el; }}
@@ -172,10 +175,11 @@ const HITRING_MS = 350;
 const hitRingGeo = G.ring(20, 26);
 
 export const HitRings: React.FC<{ engine: GameEngine }> = ({ engine }) => {
+  const CAP = React.useMemo(() => scaledPoolCap(HITRING_MAX), []);
   const meshes = useRef<Array<THREE.Mesh | null>>([]);
   const mats = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
   const live = useRef<Array<{ x: number; y: number; t0: number; heavy: boolean } | null>>(
-    Array.from({ length: HITRING_MAX }, () => null),
+    Array.from({ length: CAP }, () => null),
   );
   const cursor = useRef(0);
 
@@ -183,7 +187,7 @@ export const HitRings: React.FC<{ engine: GameEngine }> = ({ engine }) => {
     return engine.on('damage', (data: DamageEvent) => {
       if (!data || !data.position || !(data.amount > 0)) return;
       const i = cursor.current;
-      cursor.current = (cursor.current + 1) % HITRING_MAX;
+      cursor.current = (cursor.current + 1) % CAP;
       const heavy = isHeavyHit(data.amount, data.targetMaxHealth);
       live.current[i] = { x: data.position.x, y: data.position.y, t0: Date.now(), heavy };
       const m = mats.current[i];
@@ -197,7 +201,7 @@ export const HitRings: React.FC<{ engine: GameEngine }> = ({ engine }) => {
 
   useFrame(() => {
     const now = Date.now();
-    for (let i = 0; i < HITRING_MAX; i++) {
+    for (let i = 0; i < CAP; i++) {
       const s = live.current[i];
       const mesh = meshes.current[i];
       const m = mats.current[i];
@@ -218,7 +222,7 @@ export const HitRings: React.FC<{ engine: GameEngine }> = ({ engine }) => {
 
   return (
     <>
-      {Array.from({ length: HITRING_MAX }, (_, i) => (
+      {Array.from({ length: CAP }, (_, i) => (
         <mesh
           key={i}
           ref={(el) => { meshes.current[i] = el; }}
@@ -580,12 +584,13 @@ const LVL_MS = 900;
 const lvlRingGeo = G.ring(26, 34);
 
 export const LevelUpFX: React.FC<{ engine: GameEngine }> = ({ engine }) => {
+  const CAP = React.useMemo(() => scaledPoolCap(LVL_MAX), []);
   const rings = useRef<Array<THREE.Mesh | null>>([]);
   const ringMats = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
   const beams = useRef<Array<THREE.Mesh | null>>([]);
   const beamMats = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
   const live = useRef<Array<{ x: number; y: number; t0: number } | null>>(
-    Array.from({ length: LVL_MAX }, () => null),
+    Array.from({ length: CAP }, () => null),
   );
   const cursor = useRef(0);
 
@@ -597,14 +602,14 @@ export const LevelUpFX: React.FC<{ engine: GameEngine }> = ({ engine }) => {
       const y = data.position?.y ?? e?.pos.y;
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
       const i = cursor.current;
-      cursor.current = (cursor.current + 1) % LVL_MAX;
+      cursor.current = (cursor.current + 1) % CAP;
       live.current[i] = { x: x as number, y: y as number, t0: Date.now() };
     });
   }, [engine]);
 
   useFrame(() => {
     const now = Date.now();
-    for (let i = 0; i < LVL_MAX; i++) {
+    for (let i = 0; i < CAP; i++) {
       const s = live.current[i];
       const ring = rings.current[i];
       const rm = ringMats.current[i];
@@ -632,7 +637,7 @@ export const LevelUpFX: React.FC<{ engine: GameEngine }> = ({ engine }) => {
 
   return (
     <>
-      {Array.from({ length: LVL_MAX }, (_, i) => (
+      {Array.from({ length: CAP }, (_, i) => (
         <group key={i}>
           <mesh
             ref={(el) => { rings.current[i] = el; }}
@@ -678,10 +683,11 @@ const RSP_MAX = 4;
 const RSP_MS = 800;
 
 export const RespawnFX: React.FC<{ engine: GameEngine }> = ({ engine }) => {
+  const CAP = React.useMemo(() => scaledPoolCap(RSP_MAX), []);
   const rings = useRef<Array<THREE.Mesh | null>>([]);
   const ringMats = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
   const live = useRef<Array<{ x: number; y: number; t0: number } | null>>(
-    Array.from({ length: RSP_MAX }, () => null),
+    Array.from({ length: CAP }, () => null),
   );
   const cursor = useRef(0);
 
@@ -693,14 +699,14 @@ export const RespawnFX: React.FC<{ engine: GameEngine }> = ({ engine }) => {
       const y = data.position?.y ?? e?.pos.y;
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
       const i = cursor.current;
-      cursor.current = (cursor.current + 1) % RSP_MAX;
+      cursor.current = (cursor.current + 1) % CAP;
       live.current[i] = { x: x as number, y: y as number, t0: Date.now() };
     });
   }, [engine]);
 
   useFrame(() => {
     const now = Date.now();
-    for (let i = 0; i < RSP_MAX; i++) {
+    for (let i = 0; i < CAP; i++) {
       const s = live.current[i];
       const ring = rings.current[i];
       const rm = ringMats.current[i];
@@ -721,7 +727,7 @@ export const RespawnFX: React.FC<{ engine: GameEngine }> = ({ engine }) => {
 
   return (
     <>
-      {Array.from({ length: RSP_MAX }, (_, i) => (
+      {Array.from({ length: CAP }, (_, i) => (
         <mesh
           key={i}
           ref={(el) => { rings.current[i] = el; }}
