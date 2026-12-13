@@ -139,7 +139,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
         e: {
           id: 'valk_e',
           slot: AbilitySlot.E,
-          type: AbilityType.SELF,
+          type: AbilityType.SKILLSHOT, // D17: blink takes a point (was SELF + client carve-out)
           castTime: 200,
           cooldown: 10000,
           manaCost: 70,
@@ -154,7 +154,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
         r: {
           id: 'valk_r',
           slot: AbilitySlot.R,
-          type: AbilityType.SKILLSHOT,
+          type: AbilityType.SELF, // D17: self-AoE at caster (was SKILLSHOT, forced aim click)
           castTime: 500,
           cooldown: 80000,
           manaCost: 100,
@@ -191,7 +191,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
         w: {
           id: 'ignis_w',
           slot: AbilitySlot.W,
-          type: AbilityType.SKILLSHOT,
+          type: AbilityType.SELF, // D17: self shield (was SKILLSHOT, forced aim click)
           castTime: 400,
           cooldown: 10000,
           manaCost: 80,
@@ -206,7 +206,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
         e: {
           id: 'ignis_e',
           slot: AbilitySlot.E,
-          type: AbilityType.SELF,
+          type: AbilityType.SKILLSHOT, // D17: blink takes a point (was SELF + client carve-out)
           castTime: 0,
           cooldown: 15000,
           manaCost: 70,
@@ -298,7 +298,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
         q: {
           id: 'titan_q',
           slot: AbilitySlot.Q,
-          type: AbilityType.SKILLSHOT,
+          type: AbilityType.SELF, // D17: self-AoE at caster (was SKILLSHOT, forced aim click)
           castTime: 300,
           cooldown: 14000,
           manaCost: 70,
@@ -328,7 +328,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
         e: {
           id: 'titan_e',
           slot: AbilitySlot.E,
-          type: AbilityType.SELF,
+          type: AbilityType.SKILLSHOT, // D17: charge takes a point (was SELF + client carve-out)
           castTime: 0,
           cooldown: 16000,
           manaCost: 50,

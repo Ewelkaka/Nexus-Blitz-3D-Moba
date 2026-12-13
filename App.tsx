@@ -401,11 +401,11 @@ export default function App() {
       setActiveAbilityId(null);
       return;
     }
-    // Self buffs/auras (W shields, Titan R) fire instantly at the caster;
-    // E dashes stay targeted — they need a direction despite the SELF tag.
+    // SELF-typed abilities fire instantly at the caster (D17: types are
+    // truthful now — E dashes are SKILLSHOT, self-AoE/shields are SELF).
     const me = engine.entities.get(engine.playerID);
     const ab = (me?.abilities as any)?.[key];
-    if (me && ab && ab.data.type === AbilityType.SELF && key !== 'e') {
+    if (me && ab && ab.data.type === AbilityType.SELF) {
       castAt(key, me.pos.x, me.pos.y);
       return;
     }

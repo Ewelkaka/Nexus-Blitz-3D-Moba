@@ -4,7 +4,7 @@
 // data-vs-behavior drift mechanically. Deterministic sim clock (Date.now
 // stub; own process, no cross-suite pollution).
 import { GameEngine } from '../game/engine';
-import { Team, EntityType, StatusEffectType, BuffType } from '../game/types';
+import { Team, EntityType, StatusEffectType, BuffType, AbilityType } from '../game/types';
 import { getHeroAbilities } from '../game/heroData';
 import { allCanonicalAbilities, validateAbilityDefs, ABILITY_CONTRACT_VERSION } from '../game/abilityDefs';
 
@@ -325,6 +325,45 @@ const hasBuff = (e: any, t: BuffType) => (e.activeBuffs || []).some((b: any) => 
   const declared = all.filter((a) => a.radius.declared !== null).length;
   check('radius declared on 6 slots, enforced nowhere',
     declared === 6 && all.every((a) => a.radius.enforced === false), `declared=${declared}`);
+}
+
+// ---- 9. D17: heroData.type agrees with observed target shape (20/20) ----
+{
+  const all = allCanonicalAbilities();
+  let bad = 0;
+  for (const h of HEROES) {
+    const abs = getHeroAbilities(h) as any;
+    for (const s of ['q', 'w', 'e', 'r']) {
+      const t = abs[s].type as AbilityType;
+      const want = t === AbilityType.SELF ? 'self' : 'point';
+      const got = all.find((a) => a.heroId === h && a.slot === s)!.targetType;
+      if (want !== got) { bad++; console.log(`FAIL  type-shape ${h}.${s} type=${AbilityType[t]} target=${got}`); failures++; }
+    }
+  }
+  check('type-shape agreement (20 slots)', bad === 0);
+}
+
+// ---- 10. D17: server input path guards (death/silence/key) ----
+{
+  const { engine, me } = setup('ignis');
+  me.isDead = true;
+  const m0 = me.mana;
+  engine.handleInput('ABILITY', { key: 'q', x: 2500, y: 1000, isWorld: true });
+  check('dead cast rejected, mana kept', me.mana === m0, `mana=${me.mana}`);
+}
+{
+  const { engine, me } = setup('ignis');
+  me.isSilenced = true;
+  const m0 = me.mana;
+  engine.handleInput('ABILITY', { key: 'q', x: 2500, y: 1000, isWorld: true });
+  check('silenced cast rejected, mana kept', me.mana === m0, `mana=${me.mana}`);
+}
+{
+  const { engine, me } = setup('ignis');
+  const m0 = me.mana;
+  engine.handleInput('ABILITY', { key: 'x', x: 2500, y: 1000, isWorld: true } as any);
+  engine.handleInput('ABILITY', { key: 'q', x: NaN, y: 1000, isWorld: true });
+  check('bad key / NaN rejected, mana kept', me.mana === m0, `mana=${me.mana}`);
 }
 
 Date.now = realNow;
