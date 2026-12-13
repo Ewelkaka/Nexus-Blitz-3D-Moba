@@ -1132,8 +1132,8 @@ const GameScene = ({ engine, activeAbilityId, onCast, onCancel, onLockChange, pi
         }}
       />
 
-      <hemisphereLight args={['#9db8ff', '#241a30', 0.62]} />
-      <ambientLight intensity={0.3} />
+      <hemisphereLight args={['#9db8ff', '#241a30', 0.75]} />
+      <ambientLight intensity={0.35} />
       <directionalLight
         key={`shadow-${quality.shadowMapSize}`}
         position={[100, 200, 100]}

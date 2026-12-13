@@ -110,8 +110,19 @@ function teamMaterials(url: string, team: string, scene: THREE.Object3D, skinTin
           colored.envMapIntensity = fin.envMapIntensity;
           if (colored.map) {
             colored.emissiveMap = colored.map;
+            const spark = url.includes('/spark/');
             colored.emissive = new THREE.Color(url.includes('boss') ? 0x5a5a5a : 0x333333);
-            colored.emissiveIntensity = 1;
+            // Bright spark albedos (near-white RFA armor/skin) clip under
+            // scene lighting: master them down + tame the emissive lift
+            // (D11 select evidence). Boss and unmapped models untouched.
+            if (spark && 'color' in colored && colored.color) {
+              colored.color.multiplyScalar(0.8);
+              colored.emissiveIntensity = 0.5 * (1 - fin.metalness * 0.65);
+            } else {
+              // Metals carry their read from env reflections; a
+              // full-strength emissive lift on metallic albedo blows out.
+              colored.emissiveIntensity = 1 - fin.metalness * 0.65;
+            }
           } else if (colored.color) {
             colored.emissive = colored.color.clone();
             colored.emissiveIntensity = 0.22;
