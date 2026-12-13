@@ -173,6 +173,25 @@ const FBX = Buffer.concat([Buffer.from('Kaydara FBX Binary  \x00', 'ascii'), Buf
   const after = JSON.parse(readFileSync('../public/assets/spark/manifest/manifest.json', 'utf8'));
   check('test artifacts cleaned', !after.assets.some((a: any) => a.id.startsWith('test-')));
 }
+// 8. Unified manifest schema (D12): every shipped entry carries license,
+// source, version, checksum and profiles; licensed entries are flagged.
+{
+  const man = JSON.parse(readFileSync('../public/assets/spark/manifest/manifest.json', 'utf8'));
+  const LICENSES = new Set(['project-original', 'cc0', 'cc-by-4.0', 'asset-store-eula-private']);
+  const bad: string[] = [];
+  for (const a of man.assets || []) {
+    const missing = ['id', 'category', 'path', 'status', 'assetVersion', 'source', 'license',
+      'texturePaths', 'materialProfile', 'rigProfile', 'LODProfiles', 'checksum'].filter((k) => a[k] === undefined);
+    if (missing.length > 0) { bad.push(`${a.id}:missing[${missing.join(',')}]`); continue; }
+    if (!LICENSES.has(a.license)) bad.push(`${a.id}:license[${a.license}]`);
+    if (!/^sha256:[0-9a-f]{64}$/.test(a.checksum || '')) bad.push(`${a.id}:checksum`);
+    if (!['validated', 'partial', 'invalid', 'unverified'].includes(a.status)) bad.push(`${a.id}:status[${a.status}]`);
+    if (a.category === 'characters' && !a.heroId) bad.push(`${a.id}:heroId`);
+  }
+  check(`manifest schema holds (${(man.assets || []).length} entries)`, bad.length === 0, bad.slice(0, 4).join('; '));
+  const v2 = (man.assets || []).find((a: any) => a.id === 'valkyrie-v2');
+  check('licensed v2 flagged private', !!v2 && v2.license === 'asset-store-eula-private' && v2.source.startsWith('licensed:'));
+}
 
 console.log(failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);

@@ -31,7 +31,19 @@
         "missingClips": [],
         "minCombatOk": true
       },
-      "importedAt": "2026-12-11T13:39:00.316Z"
+      "importedAt": "2026-12-11T13:39:00.316Z",
+      "assetVersion": 1,
+      "source": "licensed:asset-store-184801",
+      "license": "asset-store-eula-private",
+      "texturePaths": [],
+      "materialProfile": "glbFinish-table",
+      "rigProfile": {
+        "type": "humanoid",
+        "joints": 108
+      },
+      "LODProfiles": [],
+      "checksum": "sha256:bc5e2d70a574f21abc5603c18cebe00231776a4deb4e1fe3a3a7bfd14e53e97a",
+      "heroId": "valkyrie"
     },
     {
       "id": "env-tree",
@@ -52,7 +64,16 @@
         "missingClips": [],
         "minCombatOk": false
       },
-      "importedAt": "2026-12-11T21:35:04.596Z"
+      "importedAt": "2026-12-11T21:35:04.596Z",
+      "assetVersion": 1,
+      "source": "generated:tools/spark",
+      "license": "project-original",
+      "texturePaths": [],
+      "materialProfile": "glbFinish-table",
+      "rigProfile": null,
+      "LODProfiles": [],
+      "checksum": "sha256:ecc5ddf60a11f5c1d8596647409645a734be181bf88f7a8aaf35856bd0d101e2",
+      "heroId": null
     },
     {
       "id": "env-rock",
@@ -73,7 +94,16 @@
         "missingClips": [],
         "minCombatOk": false
       },
-      "importedAt": "2026-12-11T21:35:04.752Z"
+      "importedAt": "2026-12-11T21:35:04.752Z",
+      "assetVersion": 1,
+      "source": "generated:tools/spark",
+      "license": "project-original",
+      "texturePaths": [],
+      "materialProfile": "glbFinish-table",
+      "rigProfile": null,
+      "LODProfiles": [],
+      "checksum": "sha256:38d1afcda6bef260fa8f65f216635357550e356017f7afa6191f4df518adc102",
+      "heroId": null
     },
     {
       "id": "unit-minion-melee",
@@ -94,7 +124,16 @@
         "missingClips": [],
         "minCombatOk": false
       },
-      "importedAt": "2026-12-11T22:23:59.105Z"
+      "importedAt": "2026-12-11T22:23:59.105Z",
+      "assetVersion": 1,
+      "source": "generated:tools/spark",
+      "license": "project-original",
+      "texturePaths": [],
+      "materialProfile": "glbFinish-table",
+      "rigProfile": null,
+      "LODProfiles": [],
+      "checksum": "sha256:829bda2c8e44dfd91338bb3b0d65b97a95f1b347a7f3952c975c1b0c5c712143",
+      "heroId": null
     },
     {
       "id": "unit-minion-ranged",
@@ -115,7 +154,16 @@
         "missingClips": [],
         "minCombatOk": false
       },
-      "importedAt": "2026-12-11T22:23:59.292Z"
+      "importedAt": "2026-12-11T22:23:59.292Z",
+      "assetVersion": 1,
+      "source": "generated:tools/spark",
+      "license": "project-original",
+      "texturePaths": [],
+      "materialProfile": "glbFinish-table",
+      "rigProfile": null,
+      "LODProfiles": [],
+      "checksum": "sha256:de289d99bcd8c82d0bf603281a102be0dae8232a8aaf42c2cc8e41ae5cca2041",
+      "heroId": null
     },
     {
       "id": "structure-tower",
@@ -136,7 +184,16 @@
         "missingClips": [],
         "minCombatOk": false
       },
-      "importedAt": "2026-12-11T23:30:36.346Z"
+      "importedAt": "2026-12-11T23:30:36.346Z",
+      "assetVersion": 1,
+      "source": "generated:tools/spark",
+      "license": "project-original",
+      "texturePaths": [],
+      "materialProfile": "glbFinish-table",
+      "rigProfile": null,
+      "LODProfiles": [],
+      "checksum": "sha256:210db4e57c4fdf5fe427bb43bac5e1dddf1af318fdf1b77d6d205ff09e2fac6d",
+      "heroId": null
     },
     {
       "id": "structure-nexus",
@@ -157,7 +214,16 @@
         "missingClips": [],
         "minCombatOk": false
       },
-      "importedAt": "2026-12-11T23:30:36.520Z"
+      "importedAt": "2026-12-11T23:30:36.520Z",
+      "assetVersion": 1,
+      "source": "generated:tools/spark",
+      "license": "project-original",
+      "texturePaths": [],
+      "materialProfile": "glbFinish-table",
+      "rigProfile": null,
+      "LODProfiles": [],
+      "checksum": "sha256:6f402991dc9c235eae1ae2f29136bdcb655307bb4251b64128eb3b333fc0c39b",
+      "heroId": null
     },
     {
       "id": "structure-inhibitor",
@@ -178,7 +244,16 @@
         "missingClips": [],
         "minCombatOk": false
       },
-      "importedAt": "2026-12-11T23:30:36.708Z"
+      "importedAt": "2026-12-11T23:30:36.708Z",
+      "assetVersion": 1,
+      "source": "generated:tools/spark",
+      "license": "project-original",
+      "texturePaths": [],
+      "materialProfile": "glbFinish-table",
+      "rigProfile": null,
+      "LODProfiles": [],
+      "checksum": "sha256:64413988b731ee5c3e4cdf8c640602e9b413fe230d5b0f6fe3ea62877375cb05",
+      "heroId": null
     },
     {
       "id": "unit-monster-small",
@@ -199,7 +274,16 @@
         "missingClips": [],
         "minCombatOk": false
       },
-      "importedAt": "2026-12-11T23:39:00.824Z"
+      "importedAt": "2026-12-11T23:39:00.824Z",
+      "assetVersion": 1,
+      "source": "generated:tools/spark",
+      "license": "project-original",
+      "texturePaths": [],
+      "materialProfile": "glbFinish-table",
+      "rigProfile": null,
+      "LODProfiles": [],
+      "checksum": "sha256:5e02d8050b457f87b2f2f9f835f1ba3d26f3631960e1e461a2c7c0dd5e9342bb",
+      "heroId": null
     },
     {
       "id": "unit-monster-large",
@@ -220,7 +304,16 @@
         "missingClips": [],
         "minCombatOk": false
       },
-      "importedAt": "2026-12-11T23:39:01.012Z"
+      "importedAt": "2026-12-11T23:39:01.012Z",
+      "assetVersion": 1,
+      "source": "generated:tools/spark",
+      "license": "project-original",
+      "texturePaths": [],
+      "materialProfile": "glbFinish-table",
+      "rigProfile": null,
+      "LODProfiles": [],
+      "checksum": "sha256:8fcc7509d16b5d5a3ad6316ab10214c10c40445801b2bc45ac7fd4eb6d7167f1",
+      "heroId": null
     },
     {
       "id": "unit-monster-elite",
@@ -241,7 +334,16 @@
         "missingClips": [],
         "minCombatOk": false
       },
-      "importedAt": "2026-12-11T23:39:01.199Z"
+      "importedAt": "2026-12-11T23:39:01.199Z",
+      "assetVersion": 1,
+      "source": "generated:tools/spark",
+      "license": "project-original",
+      "texturePaths": [],
+      "materialProfile": "glbFinish-table",
+      "rigProfile": null,
+      "LODProfiles": [],
+      "checksum": "sha256:32976cee4413435ec7972abf66252ac7db8306454c82ee4a34d995c1f4645044",
+      "heroId": null
     },
     {
       "id": "unit-boss",
@@ -262,7 +364,16 @@
         "missingClips": [],
         "minCombatOk": false
       },
-      "importedAt": "2026-12-11T23:39:01.387Z"
+      "importedAt": "2026-12-11T23:39:01.387Z",
+      "assetVersion": 1,
+      "source": "generated:tools/spark",
+      "license": "project-original",
+      "texturePaths": [],
+      "materialProfile": "glbFinish-table",
+      "rigProfile": null,
+      "LODProfiles": [],
+      "checksum": "sha256:ee4f01000a823f41049107560832fbd8f1e13c82d6378be24f1faf224b236d85",
+      "heroId": null
     }
   ]
 }
