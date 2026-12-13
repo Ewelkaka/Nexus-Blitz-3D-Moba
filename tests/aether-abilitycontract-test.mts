@@ -6,6 +6,7 @@
 import { GameEngine } from '../game/engine';
 import { Team, EntityType, StatusEffectType, BuffType } from '../game/types';
 import { getHeroAbilities } from '../game/heroData';
+import { allCanonicalAbilities, validateAbilityDefs, ABILITY_CONTRACT_VERSION } from '../game/abilityDefs';
 
 let failures = 0;
 function check(name: string, cond: boolean, extra = '') {
@@ -241,7 +242,26 @@ const hasBuff = (e: any, t: BuffType) => (e.activeBuffs || []).some((b: any) => 
     `foe=${Math.round(foe.health)} tree=${tree.health}`);
 }
 
-// ---- 4. description honesty audit: text must name the observed kit ----
+// ---- 4. SSOT layer: 20 canonical defs, valid, derived from heroData ----
+{
+  const all = allCanonicalAbilities();
+  check('20 canonical abilities', all.length === 20);
+  const errs = validateAbilityDefs();
+  check('canonical validation clean', errs.length === 0, errs.slice(0, 3).join('; '));
+  check('contract version pinned', all.every((a) => a.contractVersion === ABILITY_CONTRACT_VERSION));
+  let synced = 0;
+  for (const h of ['valkyrie', 'ignis', 'shadow', 'titan', 'hawk']) {
+    const abs = getHeroAbilities(h) as any;
+    for (const s of ['q', 'w', 'e', 'r']) {
+      const c = all.find((a) => a.heroId === h && a.slot === s)!;
+      if (c.cooldownMs === abs[s].cooldown && c.manaCost === abs[s].manaCost && c.range === abs[s].range &&
+          c.baseValue === abs[s].baseValue && c.valuePerLevel === abs[s].valuePerLevel) synced++;
+    }
+  }
+  check('canonical numbers mirror heroData (20/20)', synced === 20, `${synced}/20`);
+}
+
+// ---- 5. description honesty audit: text must name the observed kit ----
 {
   const NEEDLES: Array<[string, 'q' | 'w' | 'e' | 'r', string[]]> = [
     ['valkyrie', 'q', ['dash']], ['valkyrie', 'w', ['shield']], ['valkyrie', 'e', ['blink']],
@@ -262,6 +282,31 @@ const hasBuff = (e: any, t: BuffType) => (e.activeBuffs || []).some((b: any) => 
     if (miss.length > 0) { bad++; console.log(`FAIL  desc ${h}.${s} misses [${miss.join(',')}]`); failures++; }
   }
   check(`descriptions name observed kits (${NEEDLES.length} slots)`, bad === 0);
+}
+
+// ---- 6. server authority: rejections emit nothing, cost nothing ----
+{
+  const { engine, me } = setup('ignis');
+  let casts = 0;
+  engine.on('ability_cast', () => casts++);
+  me.mana = 0;
+  engine.castAbility(me, 'q', { x: 2500, y: 1000 });
+  check('broke cast rejected silently', casts === 0 && me.mana === 0);
+}
+{
+  const { engine, me } = setup('ignis');
+  let casts = 0;
+  engine.on('ability_cast', () => casts++);
+  engine.castAbility(me, 'q', { x: 2500, y: 1000 });
+  engine.castAbility(me, 'q', { x: 2500, y: 1000 });
+  check('double-cast pays once', casts === 1 && me.mana === me.maxMana - 40, `mana=${me.mana}`);
+}
+{
+  const { engine, me } = setup('ignis');
+  const p0 = { ...me.pos };
+  engine.castAbility(me, 'e', { x: 99999, y: -99999 });
+  const d = Math.hypot(me.pos.x - p0.x, me.pos.y - p0.y);
+  check('blink capped at 300 regardless of target', d <= 300.01, `moved=${d.toFixed(0)}`);
 }
 
 Date.now = realNow;
