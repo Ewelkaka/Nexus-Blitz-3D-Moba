@@ -43,7 +43,7 @@ resolve lock. 2) Actions tab → Re-run failed jobs on `main`.
 
 | Ref | Old (origin) | New (local) | RFA scan |
 |---|---|---|---|
-| main | 6c9f9a6 | 2ac9546 | clean |
+| main | 6c9f9a6 | tip at push time (verified through 2ac9546; confirm with `git log --oneline -1` just before pushing) | clean |
 | master | d66de69 | 3f46592 | clean |
 | unity-client | 4fbb356 | 5c8f3bc (scratch, verified) | clean |
 
