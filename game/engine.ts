@@ -1623,9 +1623,10 @@ export class GameEngine {
       p.distanceTravelled += p.speed;
 
       let hit = false;
-      // Collision check
+      // Collision check (decor TERRAIN never intercepts: targeting,
+      // acquisition and clicks already exclude it — D14 consistency fix).
       for (const entity of this.entities.values()) {
-        if (entity.team !== p.team && !entity.isDead && getDistance(p.pos, entity.pos) < entity.radius) {
+        if (entity.team !== p.team && !entity.isDead && entity.type !== EntityType.TERRAIN && getDistance(p.pos, entity.pos) < entity.radius) {
           if (this.isNexusShielded(entity)) { hit = true; break; } // shielded: fizzle
           const dtype = p.damageType ?? DamageType.PHYSICAL;
           const src = p.sourceId ? this.entities.get(p.sourceId) : undefined;
@@ -2623,7 +2624,8 @@ export class GameEngine {
     // Ability power scaling (zero AP = unchanged base damage).
     const scaledBase = damage + (attacker.abilityPower || 0) * 0.6;
     for (const entity of this.entities.values()) {
-      if (entity.team !== attacker.team && !entity.isDead && getDistance(center, entity.pos) < radius) {
+      // Decor TERRAIN takes no AoE (same rule as projectiles/targeting).
+      if (entity.team !== attacker.team && !entity.isDead && entity.type !== EntityType.TERRAIN && getDistance(center, entity.pos) < radius) {
         if (this.isNexusShielded(entity)) continue;
         const final = this.resolveHit(attacker, entity, scaledBase, DamageType.MAGICAL, false, false).damage;
         entity.health -= final;

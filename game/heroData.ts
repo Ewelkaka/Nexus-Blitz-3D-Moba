@@ -133,7 +133,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           baseValue: 200,
           valuePerLevel: 50,
           name: 'Iron Will',
-          description: 'Gain a shield for 3 seconds.',
+          description: 'Gain a shield for 3 seconds and briefly shrug off damage.',
           icon: 'Shield'
         },
         e: {
@@ -147,8 +147,8 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           radius: 200,
           baseValue: 70,
           valuePerLevel: 35,
-          name: 'Whirlwind',
-          description: 'Spin around, dealing damage to nearby enemies.',
+          name: 'Rift Step',
+          description: 'Blink to a nearby location.',
           icon: 'Zap'
         },
         r: {
@@ -162,8 +162,8 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           radius: 250,
           baseValue: 300,
           valuePerLevel: 150,
-          name: 'Leap of Faith',
-          description: 'Leap to a location, dealing massive damage and stunning enemies.',
+          name: "Valkyrie's Wrath",
+          description: 'Slam the ground: damage, knockback and airborne around you.',
           icon: 'Target'
         }
       };
@@ -181,7 +181,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           baseValue: 120,
           valuePerLevel: 45,
           name: 'Fireball',
-          description: 'Launch a fireball that explodes on hit.',
+          description: 'Launch a fireball at an enemy.',
           icon: 'Flame'
         },
         w: {
@@ -195,8 +195,8 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           radius: 150,
           baseValue: 120,
           valuePerLevel: 60,
-          name: 'Flame Pillar',
-          description: 'Summon a pillar of fire after a short delay.',
+          name: 'Flame Shield',
+          description: 'Surround yourself with fire, gaining a shield for 4 seconds.',
           icon: 'Flame'
         },
         e: {
@@ -209,8 +209,8 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           range: 0,
           baseValue: 150,
           valuePerLevel: 40,
-          name: 'Blaze Shield',
-          description: 'Surround yourself with fire, gaining a shield and burning nearby enemies.',
+          name: 'Blink',
+          description: 'Teleport a short distance toward the target.',
           icon: 'Shield'
         },
         r: {
@@ -224,8 +224,8 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           radius: 400,
           baseValue: 400,
           valuePerLevel: 200,
-          name: 'Meteor Strike',
-          description: 'Call down a massive meteor from the sky.',
+          name: 'Inferno',
+          description: 'Detonate the target area, damaging and slowing enemies.',
           icon: 'Flame'
         }
       };
@@ -241,8 +241,8 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           range: 400,
           baseValue: 80,
           valuePerLevel: 30,
-          name: 'Shadow Dash',
-          description: 'Dash through shadows, dealing damage to enemies hit.',
+          name: 'Shuriken Throw',
+          description: 'Throw a shuriken that slows the first enemy hit.',
           icon: 'Wind'
         },
         w: {
@@ -255,8 +255,8 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           range: 0,
           baseValue: 0,
           valuePerLevel: 0,
-          name: 'Vanish',
-          description: 'Become invisible for 2 seconds and gain movement speed.',
+          name: 'Shadow Focus',
+          description: 'Draw on shadow to restore mana and hasten cooldowns for 2 seconds.',
           icon: 'Ghost'
         },
         e: {
@@ -270,8 +270,8 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           projectileSpeed: 25,
           baseValue: 50,
           valuePerLevel: 25,
-          name: 'Poison Dagger',
-          description: 'Throw a dagger that slows and poisons the target.',
+          name: 'Shadow Dash',
+          description: 'Dash a short distance toward the target.',
           icon: 'Sword'
         },
         r: {
@@ -284,8 +284,8 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           range: 500,
           baseValue: 500,
           valuePerLevel: 100,
-          name: 'Death Mark',
-          description: 'Mark an enemy for death, dealing massive damage after 3 seconds.',
+          name: 'Assassinate',
+          description: 'Blink to a target, damaging and silencing nearby enemies.',
           icon: 'Target'
         }
       };
@@ -318,7 +318,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           baseValue: 400,
           valuePerLevel: 50,
           name: 'Iron Skin',
-          description: 'Harden your skin, gaining a shield for 5 seconds.',
+          description: 'Harden your skin, gaining a shield for 5 seconds and briefly shrugging off damage.',
           icon: 'Shield'
         },
         e: {
@@ -364,8 +364,8 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           projectileSpeed: 30,
           baseValue: 150,
           valuePerLevel: 50,
-          name: 'Piercing Arrow',
-          description: 'Fire a long-range arrow that pierces through enemies.',
+          name: 'Longshot',
+          description: 'Fire a long-range arrow at an enemy.',
           icon: 'Target'
         },
         w: {
@@ -379,7 +379,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           baseValue: 0.3,
           valuePerLevel: 0.1,
           name: 'Eagle Eye',
-          description: 'Gain increased attack speed and vision for 5 seconds.',
+          description: 'Heighten your senses, empowering attacks for 5 seconds.',
           icon: 'Zap'
         },
         e: {
@@ -407,8 +407,8 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           projectileSpeed: 20,
           baseValue: 300,
           valuePerLevel: 25,
-          name: 'Arrow Volley',
-          description: 'Fire a cone of arrows that damage and slow enemies.',
+          name: 'Rain of Arrows',
+          description: 'Rain arrows on an area, damaging and slowing enemies.',
           icon: 'Target'
         }
       };

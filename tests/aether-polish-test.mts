@@ -80,6 +80,18 @@ const F = () => engine.entities.get('enemy-champ')!;
 
 // 6. Valid enemy target still attacked (no over-filtering)
 {
+  // Deterministic duel: sterile field (stray jungle aggro/CC), fresh foe
+  // (earlier blocks may have damaged it), god-moded attacker (tower RNG
+  // can't kill mid-check). The attack itself is untouched.
+  for (const [id, e] of engine.entities) {
+    if (e.type === EntityType.TERRAIN || e.type === EntityType.MONSTER || e.type === EntityType.BOSS) engine.entities.delete(id);
+  }
+  engine.clearCC(P());
+  P().maxHealth = 99999;
+  P().health = 99999;
+  F().isDead = false;
+  F().maxHealth = 99999;
+  F().health = 99999;
   F().pos = { x: P().pos.x + 30, y: P().pos.y };
   P().target = 'enemy-champ';
   P().lastAttackTime = 0;

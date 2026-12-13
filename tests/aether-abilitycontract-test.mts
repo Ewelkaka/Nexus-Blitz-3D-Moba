@@ -1,0 +1,269 @@
+// Ability behavior-contract suite (D14 SSOT enforcer): every hero/slot is
+// CAST headless and its DECLARED effects are observed — pos moved, shield
+// set, projectile spawned, AoE damage, CC/buff applied. Catches
+// data-vs-behavior drift mechanically. Deterministic sim clock (Date.now
+// stub; own process, no cross-suite pollution).
+import { GameEngine } from '../game/engine';
+import { Team, EntityType, StatusEffectType, BuffType } from '../game/types';
+import { getHeroAbilities } from '../game/heroData';
+
+let failures = 0;
+function check(name: string, cond: boolean, extra = '') {
+  console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}${extra ? '  [' + extra + ']' : ''}`);
+  if (!cond) failures++;
+}
+
+// ---- deterministic clock ----
+let fakeNow = 1700000000000;
+const realNow = Date.now;
+Date.now = () => fakeNow;
+const tick = (engine: GameEngine, n: number, dtMs = 1000 / 128) => {
+  for (let i = 0; i < n; i++) { fakeNow += dtMs; engine.update(); }
+};
+
+const HEROES = ['valkyrie', 'ignis', 'shadow', 'titan', 'hawk'] as const;
+
+// ---- 1. schema: all 20 AbilityData carry the contracted shape ----
+{
+  const req = ['id', 'slot', 'type', 'castTime', 'cooldown', 'manaCost', 'range', 'baseValue', 'valuePerLevel', 'name', 'description'];
+  let bad = 0;
+  for (const h of HEROES) {
+    const abs = getHeroAbilities(h) as any;
+    for (const slot of ['q', 'w', 'e', 'r']) {
+      const a = abs[slot];
+      const missing = req.filter((k) => a[k] === undefined);
+      if (missing.length > 0) { bad++; console.log(`FAIL  schema ${h}.${slot} missing ${missing.join(',')}`); failures++; }
+      if (a.cooldown < 0 || a.manaCost < 0 || a.range < 0) { bad++; console.log(`FAIL  schema ${h}.${slot} negative value`); failures++; }
+    }
+  }
+  check('ability schema holds (20 defs)', bad === 0);
+}
+
+// ---- 2. behavior contracts (observed, not assumed) ----
+type Ctx = { engine: GameEngine; me: any; foe: any };
+function setup(hero: string): Ctx {
+  const engine = new GameEngine();
+  engine.multiplayer = false;
+  engine.playerID = 'player-1';
+  engine.init(hero);
+  const me = engine.entities.get('player-1')!;
+  const foe = engine.entities.get('enemy-champ')!;
+  me.level = 18; me.skillPoints = 99; me.mana = me.maxMana;
+  const abs = getHeroAbilities(hero);
+  for (const slot of ['q', 'w', 'e', 'r'] as const) {
+    const times = slot === 'r' ? 3 : 1;
+    for (let i = 0; i < times; i++) engine.upgradeAbilityFor(me, (abs[slot] as any).id);
+  }
+  me.pos = { x: 1500, y: 1000 };
+  foe.pos = { x: 1600, y: 1000 };
+  foe.health = foe.maxHealth;
+  // Deterministic dummy: freeze foe AI (it wanders/casts otherwise),
+  // over-toughen it (corpses skip CC, and max-HP varies by random foe
+  // hero — damage stays observable via health < max), and clear the
+  // randomly-placed jungle (trees/monsters wander onto corridors).
+  engine.aiControllers.delete('enemy-champ');
+  foe.maxHealth = 99999;
+  foe.health = 99999;
+  for (const [id, e] of engine.entities) {
+    if (e.type === EntityType.TERRAIN || e.type === EntityType.MONSTER || e.type === EntityType.BOSS) engine.entities.delete(id);
+  }
+  return { engine, me, foe };
+}
+
+// Terrain immunity (D14 product fix): decor trees take no projectile or
+// AoE damage, matching the targeting/acquisition/click exclusions.
+function plantTree(engine: GameEngine, x: number, y: number): any {
+  const tree: any = {
+    id: 'test-tree', type: EntityType.TERRAIN, team: Team.NEUTRAL,
+    pos: { x, y }, radius: 40, health: 1000, maxHealth: 1000,
+    isDead: false, isVisible: true,
+  };
+  engine.entities.set(tree.id, tree);
+  return tree;
+}
+const moved = (before: any, after: any) => Math.hypot(after.x - before.x, after.y - before.y) > 1;
+const hasCC = (e: any, t: StatusEffectType) => (e.activeStatusEffects || []).some((s: any) => s.type === t);
+const hasBuff = (e: any, t: BuffType) => (e.activeBuffs || []).some((b: any) => b.type === t);
+
+// valkyrie: Q dash+damage, W shield, E blink-only, R self-knockup
+{
+  const { engine, me, foe } = setup('valkyrie');
+  const p0 = { ...me.pos }; const h0 = foe.health;
+  engine.castAbility(me, 'q', { x: 2000, y: 1000 });
+  check('valk Q dashes', moved(p0, me.pos));
+  tick(engine, 4);
+  check('valk Q damages near landing', foe.health < h0, `hp=${Math.round(foe.health)}/${Math.round(h0)}`);
+}
+{
+  const { engine, me } = setup('valkyrie');
+  engine.castAbility(me, 'w', { x: 1500, y: 1000 });
+  check('valk W shields', (me.shield || 0) > 0, `shield=${Math.round(me.shield || 0)}`);
+}
+{
+  const { engine, me, foe } = setup('valkyrie');
+  const p0 = { ...me.pos }; const h0 = foe.health;
+  engine.castAbility(me, 'e', { x: 2000, y: 1000 });
+  check('valk E blinks without damage', moved(p0, me.pos) && foe.health === h0);
+}
+{
+  const { engine, me, foe } = setup('valkyrie');
+  foe.pos = { x: 1560, y: 1000 }; const h0 = foe.health;
+  engine.castAbility(me, 'r', { x: 2000, y: 1000 });
+  tick(engine, 4);
+  check('valk R self-AoE + airborne', foe.health < h0 && hasCC(foe, StatusEffectType.AIRBORNE));
+}
+// ignis: Q projectile, W self-shield, E blink, R AoE+slow
+{
+  const { engine, me } = setup('ignis');
+  const n0 = engine.projectiles.length;
+  engine.castAbility(me, 'q', { x: 2500, y: 1000 });
+  check('ignis Q spawns projectile', engine.projectiles.length === n0 + 1);
+}
+{
+  const { engine, me } = setup('ignis');
+  engine.castAbility(me, 'w', { x: 1500, y: 1000 });
+  check('ignis W shields (no pillar)', (me.shield || 0) > 0 && engine.projectiles.length === 0);
+}
+{
+  const { engine, me } = setup('ignis');
+  const p0 = { ...me.pos };
+  engine.castAbility(me, 'e', { x: 2500, y: 1000 });
+  check('ignis E blinks 300', Math.abs(Math.hypot(me.pos.x - p0.x, me.pos.y - p0.y) - 300) < 5);
+}
+{
+  const { engine, me, foe } = setup('ignis');
+  foe.pos = { x: 1700, y: 1000 }; const h0 = foe.health;
+  engine.castAbility(me, 'r', { x: 1700, y: 1000 });
+  tick(engine, 4);
+  check('ignis R AoE + slow', foe.health < h0 && hasCC(foe, StatusEffectType.SLOW));
+}
+// shadow: Q projectile+slow, W blue-buff, E dash, R blink+silence
+{
+  const { engine, me, foe } = setup('shadow');
+  // Off-lane duel: the opening wave marches mid (y=1000) and body-blocks
+  // skillshots — intended MOBA mechanic, but this check wants clean flight.
+  me.pos = { x: 1500, y: 500 };
+  foe.pos = { x: 1900, y: 500 };
+  engine.castAbility(me, 'q', { x: 2500, y: 500 });
+  tick(engine, 60);
+  check('shadow Q projectile slows on hit', hasCC(foe, StatusEffectType.SLOW), `hp=${Math.round(foe.health)}`);
+}
+{
+  const { engine, me } = setup('shadow');
+  engine.castAbility(me, 'w', { x: 1500, y: 1000 });
+  check('shadow W grants haste-buff, no stealth flag', hasBuff(me, BuffType.BLUE_BUFF) && (me as any).isInvisible !== true);
+}
+{
+  const { engine, me, foe } = setup('shadow');
+  const p0 = { ...me.pos }; const h0 = foe.health;
+  engine.castAbility(me, 'e', { x: 2500, y: 1000 });
+  check('shadow E dashes without damage', moved(p0, me.pos) && foe.health === h0);
+}
+{
+  const { engine, me, foe } = setup('shadow');
+  foe.pos = { x: 1900, y: 1000 }; const h0 = foe.health; const p0 = { ...me.pos };
+  engine.castAbility(me, 'r', { x: 1900, y: 1000 });
+  tick(engine, 4);
+  check('shadow R blinks + silences', moved(p0, me.pos) && foe.health < h0 && hasCC(foe, StatusEffectType.SILENCE));
+}
+// titan: Q self-AoE+slow, W shield, E charge+root, R self-stun
+{
+  const { engine, me, foe } = setup('titan');
+  foe.pos = { x: 1560, y: 1000 }; const h0 = foe.health;
+  engine.castAbility(me, 'q', { x: 2500, y: 1000 });
+  tick(engine, 4);
+  check('titan Q self-AoE + slow', foe.health < h0 && hasCC(foe, StatusEffectType.SLOW));
+}
+{
+  const { engine, me } = setup('titan');
+  engine.castAbility(me, 'w', { x: 1500, y: 1000 });
+  check('titan W shields', (me.shield || 0) > 0);
+}
+{
+  const { engine, me, foe } = setup('titan');
+  foe.pos = { x: 1750, y: 1000 }; const h0 = foe.health;
+  engine.castAbility(me, 'e', { x: 2500, y: 1000 });
+  tick(engine, 4);
+  check('titan E charges + roots', moved({ x: 1500, y: 1000 }, me.pos) && foe.health < h0 && hasCC(foe, StatusEffectType.ROOT));
+}
+{
+  const { engine, me, foe } = setup('titan');
+  foe.pos = { x: 1600, y: 1000 }; const h0 = foe.health;
+  engine.castAbility(me, 'r', { x: 1500, y: 1000 });
+  tick(engine, 4);
+  check('titan R quake + stun', foe.health < h0 && hasCC(foe, StatusEffectType.STUN));
+}
+// hawk: Q projectile, W boss-buff, E backdash, R AoE+slow
+{
+  const { engine, me } = setup('hawk');
+  const n0 = engine.projectiles.length;
+  engine.castAbility(me, 'q', { x: 2500, y: 1000 });
+  check('hawk Q spawns projectile', engine.projectiles.length === n0 + 1);
+}
+{
+  const { engine, me } = setup('hawk');
+  engine.castAbility(me, 'w', { x: 1500, y: 1000 });
+  check('hawk W grants attack buff', hasBuff(me, BuffType.BOSS_BUFF));
+}
+{
+  const { engine, me } = setup('hawk');
+  const p0 = { ...me.pos };
+  engine.castAbility(me, 'e', { x: 2500, y: 1000 });
+  check('hawk E vaults backwards', me.pos.x < p0.x - 100 && Math.abs(me.pos.x - (p0.x - 200)) < 5);
+}
+{
+  const { engine, me, foe } = setup('hawk');
+  foe.pos = { x: 1900, y: 1000 }; const h0 = foe.health;
+  engine.castAbility(me, 'r', { x: 1900, y: 1000 });
+  tick(engine, 4);
+  check('hawk R rains + slows', foe.health < h0 && hasCC(foe, StatusEffectType.SLOW));
+}
+
+// ---- 3. terrain immunity: planted tree on the corridor changes nothing ----
+{
+  const { engine, me, foe } = setup('shadow');
+  me.pos = { x: 1500, y: 500 };
+  foe.pos = { x: 1900, y: 500 };
+  const tree = plantTree(engine, 1700, 500);
+  engine.castAbility(me, 'q', { x: 2500, y: 500 });
+  tick(engine, 60);
+  check('skillshot flies through trees', foe.health < foe.maxHealth && tree.health === 1000,
+    `foe=${Math.round(foe.health)} tree=${tree.health}`);
+}
+{
+  const { engine, me, foe } = setup('ignis');
+  me.pos = { x: 1500, y: 500 };
+  foe.pos = { x: 1700, y: 500 };
+  const tree = plantTree(engine, 1700, 500);
+  engine.castAbility(me, 'r', { x: 1700, y: 500 });
+  tick(engine, 4);
+  check('AoE ignores trees', foe.health < foe.maxHealth && tree.health === 1000,
+    `foe=${Math.round(foe.health)} tree=${tree.health}`);
+}
+
+// ---- 4. description honesty audit: text must name the observed kit ----
+{
+  const NEEDLES: Array<[string, 'q' | 'w' | 'e' | 'r', string[]]> = [
+    ['valkyrie', 'q', ['dash']], ['valkyrie', 'w', ['shield']], ['valkyrie', 'e', ['blink']],
+    ['valkyrie', 'r', ['knockback', 'airborne']],
+    ['ignis', 'q', ['fireball']], ['ignis', 'w', ['shield']], ['ignis', 'e', ['teleport']],
+    ['ignis', 'r', ['area', 'slow']],
+    ['shadow', 'q', ['shuriken', 'slow']], ['shadow', 'w', ['mana', 'cooldown']],
+    ['shadow', 'e', ['dash']], ['shadow', 'r', ['blink', 'silen']],
+    ['titan', 'q', ['slam']], ['titan', 'w', ['shield']], ['titan', 'e', ['charge', 'root']],
+    ['titan', 'r', ['stun']],
+    ['hawk', 'q', ['arrow']], ['hawk', 'w', ['attack']], ['hawk', 'e', ['dash']],
+    ['hawk', 'r', ['arrows', 'slow']],
+  ];
+  let bad = 0;
+  for (const [h, s, words] of NEEDLES) {
+    const t = ((getHeroAbilities(h)[s].name || '') + ' ' + (getHeroAbilities(h)[s].description || '')).toLowerCase();
+    const miss = words.filter((w) => !t.includes(w));
+    if (miss.length > 0) { bad++; console.log(`FAIL  desc ${h}.${s} misses [${miss.join(',')}]`); failures++; }
+  }
+  check(`descriptions name observed kits (${NEEDLES.length} slots)`, bad === 0);
+}
+
+Date.now = realNow;
+console.log(failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`);
+process.exit(failures === 0 ? 0 : 1);

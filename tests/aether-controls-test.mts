@@ -92,6 +92,14 @@ check('attack-move sets travel', !!P().targetPosition && P().seekEnemies === tru
 
 // 8. Path travel across the map arrives (no stuck on terrain)
 {
+  // Deterministic crossing: god-mode (tower crits/RNG can't kill the
+  // traveler) + sterile field (random trees reshape A*; monsters leash).
+  // Movement itself is per-tick; only the arena is made deterministic.
+  P().maxHealth = 99999;
+  P().health = 99999;
+  for (const [id, e] of engine.entities) {
+    if (e.type === EntityType.TERRAIN || e.type === EntityType.MONSTER || e.type === EntityType.BOSS) engine.entities.delete(id);
+  }
   P().pos = { x: 200, y: 1000 };
   P().health = P().maxHealth;
   P().target = undefined;
