@@ -422,6 +422,46 @@ const hasBuff = (e: any, t: BuffType) => (e.activeBuffs || []).some((b: any) => 
   check('server ignores client pre-clamp (same landing)', Math.abs(xa - xb) < 1e-6, `${xa}/${xb}`);
 }
 
+// ---- 12. D19: declared range == observed executor cap (Q-deltas) ----
+{
+  const { engine, me } = setup('valkyrie');
+  const p0 = { ...me.pos };
+  engine.handleInput('ABILITY', { key: 'q', x: 99999, y: 1000, isWorld: true });
+  const moved = Math.hypot(me.pos.x - p0.x, me.pos.y - p0.y);
+  const declared = (getHeroAbilities('valkyrie') as any).q.range;
+  check('valk Q declared == dash cap', declared === 150 && Math.abs(moved - 150) < 1, `${declared}/${moved.toFixed(0)}`);
+}
+{
+  const { engine, me } = setup('shadow');
+  const p0 = { ...me.pos };
+  engine.handleInput('ABILITY', { key: 'e', x: 99999, y: 1000, isWorld: true });
+  const moved = Math.hypot(me.pos.x - p0.x, me.pos.y - p0.y);
+  const declared = (getHeroAbilities('shadow') as any).e.range;
+  check('shadow E declared == dash cap', declared === 200 && Math.abs(moved - 200) < 1, `${declared}/${moved.toFixed(0)}`);
+}
+{
+  const { engine, me } = setup('shadow');
+  const p0 = { ...me.pos };
+  engine.handleInput('ABILITY', { key: 'r', x: 99999, y: 1000, isWorld: true });
+  const moved = Math.hypot(me.pos.x - p0.x, me.pos.y - p0.y);
+  const declared = (getHeroAbilities('shadow') as any).r.range;
+  check('shadow R declared == blink cap', declared === 400 && Math.abs(moved - 400) < 1, `${declared}/${moved.toFixed(0)}`);
+}
+{
+  const { engine, me } = setup('shadow');
+  engine.handleInput('ABILITY', { key: 'q', x: 99999, y: 1000, isWorld: true });
+  const pr = engine.projectiles[engine.projectiles.length - 1]?.range;
+  const declared = (getHeroAbilities('shadow') as any).q.range;
+  check('shadow Q declared == projectile range', declared === 700 && pr === 700, `${declared}/${pr}`);
+}
+{
+  const { engine, me } = setup('hawk');
+  engine.handleInput('ABILITY', { key: 'q', x: 99999, y: 1000, isWorld: true });
+  const pr = engine.projectiles[engine.projectiles.length - 1]?.range;
+  const declared = (getHeroAbilities('hawk') as any).q.range;
+  check('hawk Q declared == projectile range', declared === 1000 && pr === 1000, `${declared}/${pr}`);
+}
+
 Date.now = realNow;
 console.log(failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);

@@ -114,7 +114,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           castTime: 100,
           cooldown: 8000,
           manaCost: 50,
-          range: 300,
+          range: 150, // D19: honest executor cap (was 300; dash identical — moveTowards 150)
           projectileSpeed: 15,
           baseValue: 100,
           valuePerLevel: 40,
@@ -242,7 +242,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           castTime: 100,
           cooldown: 6000,
           manaCost: 50,
-          range: 400,
+          range: 700, // D19: honest projectile range (was 400; flight identical — internal 700)
           baseValue: 80,
           valuePerLevel: 30,
           name: 'Shuriken Throw',
@@ -270,7 +270,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           castTime: 100,
           cooldown: 8000,
           manaCost: 40,
-          range: 500,
+          range: 200, // D19: honest executor cap (was 500; dash identical — moveTowards 200)
           projectileSpeed: 25,
           baseValue: 50,
           valuePerLevel: 25,
@@ -285,7 +285,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           castTime: 200,
           cooldown: 90000,
           manaCost: 100,
-          range: 500,
+          range: 400, // D19: honest executor cap (was 500; blink identical — moveTowards 400)
           baseValue: 500,
           valuePerLevel: 100,
           name: 'Assassinate',
@@ -364,7 +364,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           castTime: 500,
           cooldown: 6000,
           manaCost: 50,
-          range: 1200,
+          range: 1000, // D19: honest projectile range (was 1200; flight identical — internal 1000)
           projectileSpeed: 30,
           baseValue: 150,
           valuePerLevel: 50,
