@@ -432,8 +432,11 @@ export const HUD: React.FC<HUDProps> = ({ engine, player, onAbility, onUpgradeAb
         {abilities.map((ability) => {
           const Icon = ICON_MAP[ability.data.icon || ''] || <HelpCircle className="w-6 h-6" />;
           const now = Date.now();
-          const onCooldown = now - ability.lastUsed < ability.data.cooldown;
-          const cooldownRemaining = Math.ceil((ability.data.cooldown - (now - ability.lastUsed)) / 1000);
+          // D20: same CDR-aware rule the server enforces (was raw base CD,
+          // which over-restricted the button whenever CDR applied).
+          const cd = engine.cooldownOf(player, ability.data.cooldown);
+          const onCooldown = now - ability.lastUsed < cd;
+          const cooldownRemaining = Math.ceil((cd - (now - ability.lastUsed)) / 1000);
           const up = upgradeCheck(player, ability);
           const showUpgrade = player.skillPoints > 0 && ability.level < ability.maxLevel;
           const noMana = ability.level > 0 && (player.mana || 0) < ability.data.manaCost;
@@ -501,7 +504,7 @@ export const HUD: React.FC<HUDProps> = ({ engine, player, onAbility, onUpgradeAb
                   <div
                     className="absolute inset-0 bg-slate-950/40 flex flex-col items-center justify-center z-10"
                     style={{
-                      background: `conic-gradient(transparent ${((now - ability.lastUsed) / ability.data.cooldown) * 360}deg, rgba(15, 23, 42, 0.8) 0deg)`
+                      background: `conic-gradient(transparent ${((now - ability.lastUsed) / cd) * 360}deg, rgba(15, 23, 42, 0.8) 0deg)`
                     }}
                   >
                     <span className="text-white font-black text-xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] z-20 tabular-nums">

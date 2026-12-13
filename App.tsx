@@ -372,6 +372,19 @@ export default function App() {
     }
   }, [gameState]);
 
+  // D20: a dead caster holds no aim — clear targeting modes on local
+  // death so no stale indicator survives into the respawn. The server
+  // rejects dead casts regardless; this is state cleanup only.
+  useEffect(() => {
+    const off = engine.on('kill', (data: { targetId: string }) => {
+      if (data && data.targetId === engine.playerID) {
+        setAttackMoveMode(false);
+        setActiveAbilityId(null);
+      }
+    });
+    return off;
+  }, []);
+
 
   // Cast with range validation (targeted points clamp to ability range).
   const castAt = useCallback((key: string, x: number, y: number) => {

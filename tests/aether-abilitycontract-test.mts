@@ -462,6 +462,37 @@ const hasBuff = (e: any, t: BuffType) => (e.activeBuffs || []).some((b: any) => 
   check('hawk Q declared == projectile range', declared === 1000 && pr === 1000, `${declared}/${pr}`);
 }
 
+// ---- 13. D20: UX-contract guards (HUD rule == server rule; kill shape) ----
+{
+  const { engine, me } = setup('ignis');
+  const base = (getHeroAbilities('ignis') as any).q.cooldown;
+  const plain = engine.cooldownOf(me, base);
+  engine.applyBuff(me, BuffType.BLUE_BUFF, 60000);
+  const reduced = engine.cooldownOf(me, base);
+  check('cooldownOf honors Blue CDR', plain === base && reduced === base * 0.85, `${plain}/${reduced}`);
+}
+{
+  const { engine, me } = setup('ignis');
+  const base = (getHeroAbilities('ignis') as any).q.cooldown;
+  engine.handleInput('ABILITY', { key: 'q', x: 2500, y: 1000, isWorld: true });
+  engine.applyBuff(me, BuffType.BLUE_BUFF, 60000);
+  fakeNow += base * 0.9; // past 0.85x reduced CD, inside raw base CD
+  const ab = (me.abilities as any).q;
+  const hudReady = fakeNow - ab.lastUsed >= engine.cooldownOf(me, base);
+  const rawReady = fakeNow - ab.lastUsed >= base;
+  const m0 = me.mana;
+  engine.handleInput('ABILITY', { key: 'q', x: 2500, y: 1000, isWorld: true });
+  check('HUD rule and server gate agree under CDR', hudReady && !rawReady && me.mana < m0, `mana=${me.mana}`);
+}
+{
+  const { engine, me, foe } = setup('ignis');
+  let kill: any = null;
+  engine.on('kill', (d: any) => { kill = d; });
+  foe.health = 1;
+  engine.handleInput('ABILITY', { key: 'r', x: foe.pos.x, y: foe.pos.y, isWorld: true });
+  check('kill emit carries targetId (aim-clear contract)', kill !== null && kill.targetId === foe.id, `target=${kill?.targetId}`);
+}
+
 Date.now = realNow;
 console.log(failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);
