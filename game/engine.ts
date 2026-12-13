@@ -2542,7 +2542,8 @@ export class GameEngine {
         cc: { type: StatusEffectType.SLOW, duration: 2000, intensity: 0.25 }
       });
     } else if (slot === 'w') {
-      // Stealth (Speed buff)
+      // Shadow Focus: haste buff (BLUE_BUFF). No stealth exists —
+      // no flag, no filter, no reveal (D16 audit).
       this.applyBuff(entity, BuffType.BLUE_BUFF, 2000);
     } else if (slot === 'e') {
       // Shadow Dash

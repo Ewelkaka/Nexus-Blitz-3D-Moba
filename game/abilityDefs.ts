@@ -47,6 +47,9 @@ export interface CanonicalAbility {
   valuePerLevel: number;
   castTimeMs: { declared: number; enforced: boolean };
   projectileSpeed: { declared: number | null; enforced: boolean };
+  // D16: heroData.radius is declaration-only — zero reads of ability-data
+  // radius anywhere; executors hardcode radii at dealAoEDamage call sites.
+  radius: { declared: number | null; enforced: boolean };
   visualProfile: VisualProfile;
   animationProfile: 'unwired'; // CAST clip path exists but nothing sets isCasting (D15 finding)
   contractVersion: number;
@@ -94,6 +97,7 @@ export function canonicalAbility(heroId: string, slot: Slot): CanonicalAbility {
     valuePerLevel: data.valuePerLevel,
     castTimeMs: { declared: data.castTime, enforced: false },
     projectileSpeed: { declared: data.projectileSpeed ?? null, enforced: false },
+    radius: { declared: data.radius ?? null, enforced: false },
     visualProfile: VISUALS[heroId][slot],
     animationProfile: 'unwired',
     contractVersion: ABILITY_CONTRACT_VERSION,

@@ -167,6 +167,10 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           icon: 'Target'
         }
       };
+    // D16 DECISION LOCK (variant A): names/descriptions below describe the
+    // ACTUAL executed mechanics (shield/blink/instant-AoE). Pillar/Blaze/
+    // Meteor are future-feature proposals (D15 §5), not this spec.
+    // Guarded by §7 of tests/aether-abilitycontract-test.mts.
     case 'ignis':
       return {
         q: {

@@ -309,6 +309,24 @@ const hasBuff = (e: any, t: BuffType) => (e.activeBuffs || []).some((b: any) => 
   check('blink capped at 300 regardless of target', d <= 300.01, `moved=${d.toFixed(0)}`);
 }
 
+// ---- 7. D16 decision lock: Ignis variant A (mechanic kept, text adapted) ----
+{
+  const abs = getHeroAbilities('ignis') as any;
+  check('ignis A-locked: W Flame Shield', abs.w.name === 'Flame Shield' && /shield for 4 seconds/.test(abs.w.description));
+  check('ignis A-locked: E Blink', abs.e.name === 'Blink' && /Teleport/.test(abs.e.description));
+  check('ignis A-locked: R Inferno', abs.r.name === 'Inferno' && /Detonate/.test(abs.r.description));
+  const text = JSON.stringify(abs);
+  check('ignis pre-D14 names absent', !['Flame Pillar', 'Blaze Shield', 'Meteor'].some((b) => text.includes(b)));
+}
+
+// ---- 8. D16: dead radius registry mirrored, never enforced ----
+{
+  const all = allCanonicalAbilities();
+  const declared = all.filter((a) => a.radius.declared !== null).length;
+  check('radius declared on 6 slots, enforced nowhere',
+    declared === 6 && all.every((a) => a.radius.enforced === false), `declared=${declared}`);
+}
+
 Date.now = realNow;
 console.log(failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);
