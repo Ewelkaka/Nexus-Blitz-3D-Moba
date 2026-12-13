@@ -143,7 +143,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           castTime: 200,
           cooldown: 10000,
           manaCost: 70,
-          range: 200,
+          range: 250, // D18: honest executor cap (was 200; landing identical — moveTowards 250)
           radius: 200,
           baseValue: 70,
           valuePerLevel: 35,
@@ -210,7 +210,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           castTime: 0,
           cooldown: 15000,
           manaCost: 70,
-          range: 0,
+          range: 300, // D18: honest executor cap (was 0; landing identical — moveTowards 300)
           baseValue: 150,
           valuePerLevel: 40,
           name: 'Blink',
@@ -332,7 +332,7 @@ export const getHeroAbilities = (heroId: string): { [key in 'q' | 'w' | 'e' | 'r
           castTime: 0,
           cooldown: 16000,
           manaCost: 50,
-          range: 0,
+          range: 200, // D18: honest executor cap (was 0; landing identical — moveTowards 200)
           baseValue: 50,
           valuePerLevel: 25,
           name: 'Charge',

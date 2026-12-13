@@ -366,6 +366,62 @@ const hasBuff = (e: any, t: BuffType) => (e.activeBuffs || []).some((b: any) => 
   check('bad key / NaN rejected, mana kept', me.mana === m0, `mana=${me.mana}`);
 }
 
+// ---- 11. D18: range-boundary + hostile-input battery (server path) ----
+{
+  const { engine, me } = setup('ignis');
+  let cast: any = null;
+  engine.on('ability_cast', (d: any) => { cast = d; });
+  engine.handleInput('ABILITY', { key: 'r', x: 2500, y: 1000, isWorld: true }); // d=1000 exactly
+  check('R at exact boundary lands unclamped', cast !== null && Math.abs(cast.x - 2500) < 1, `x=${cast?.x}`);
+}
+{
+  const { engine, me } = setup('ignis');
+  let cast: any = null;
+  engine.on('ability_cast', (d: any) => { cast = d; });
+  engine.handleInput('ABILITY', { key: 'r', x: 2501, y: 1000, isWorld: true }); // 1 past
+  check('R past boundary clamped to 1000', cast !== null && Math.abs(cast.x - 2500) < 1, `x=${cast?.x}`);
+}
+{
+  const { engine, me } = setup('ignis');
+  const m0 = me.mana;
+  let casts = 0;
+  engine.on('ability_cast', () => casts++);
+  engine.handleInput('ABILITY', { key: 'q', x: Infinity, y: 1000, isWorld: true });
+  check('Infinity rejected, mana kept', casts === 0 && me.mana === m0);
+}
+{
+  const { engine, me } = setup('ignis');
+  let cast: any = null;
+  engine.on('ability_cast', (d: any) => { cast = d; });
+  engine.handleInput('ABILITY', { key: 'q', x: -50000, y: 1e9, isWorld: true });
+  const d = cast ? Math.hypot(cast.x - 1500, cast.y - 1000) : Infinity;
+  check('absurd coords clamped to 800, finite', cast !== null && Number.isFinite(cast.x) && d <= 800.01, `d=${d.toFixed(1)}`);
+}
+{
+  const { engine, me } = setup('ignis');
+  let cast: any = null;
+  engine.on('ability_cast', (d: any) => { cast = d; });
+  engine.handleInput('ABILITY', { key: 'r', x: 2000, y: 1000, isWorld: true, targetId: 'enemy-champ' } as any);
+  check('fabricated targetId ignored, point rules', cast !== null && Math.abs(cast.x - 2000) < 1, `x=${cast?.x}`);
+}
+{
+  const { engine, me } = setup('ignis');
+  const p0 = { ...me.pos };
+  engine.handleInput('ABILITY', { key: 'e', x: 99999, y: -99999, isWorld: true });
+  const d = Math.hypot(me.pos.x - p0.x, me.pos.y - p0.y);
+  check('server-path E blink capped at 300', d <= 300.01, `moved=${d.toFixed(0)}`);
+}
+{
+  const a = setup('ignis');
+  const b = setup('ignis');
+  let xa = 0, xb = 0;
+  a.engine.on('ability_cast', (d: any) => { xa = d.x; });
+  b.engine.on('ability_cast', (d: any) => { xb = d.x; });
+  a.engine.handleInput('ABILITY', { key: 'r', x: 7500, y: 1000, isWorld: true }); // raw client
+  b.engine.handleInput('ABILITY', { key: 'r', x: 2500, y: 1000, isWorld: true }); // pre-clamped
+  check('server ignores client pre-clamp (same landing)', Math.abs(xa - xb) < 1e-6, `${xa}/${xb}`);
+}
+
 Date.now = realNow;
 console.log(failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);
