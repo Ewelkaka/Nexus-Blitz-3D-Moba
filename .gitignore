@@ -39,3 +39,6 @@ Thumbs.db
 /public/assets/spark/imported/valkyrie-v2.glb
 # Installer safety backups (private-art install.ps1)
 /public/assets/spark/imported/*.bak-*
+# Unverified art staging inbox (only the README is tracked)
+/licensed/*
+!/licensed/README.md
