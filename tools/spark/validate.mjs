@@ -8,6 +8,8 @@
 import { readFileSync, writeFileSync, copyFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname, basename, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { inflateSync } from 'node:zlib';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SPARK = join(ROOT, 'public', 'assets', 'spark');
@@ -265,6 +267,312 @@ export function runImport({ file, category, id, checkOnly = false }) {
   return { status: entry.status, entry: record };
 }
 
+// ---------------------------------------------------------------- D27.1 environment validation
+// validateEnvironmentDir(dir): checks an aether-environment/1 bundle emitted
+// by environment-gen.mjs — manifest format/version, file hashes, OBJ UVs,
+// GLB TEXCOORD_0 + indices + normals, heightmap stats/slope, splat weight
+// sums, scatter bounds/spacing/lane-clearance/height agreement.
+// Returns { status: 'PASS'|'FAIL'|'WARNING', checks: [{name,status,detail}] }.
+// Legacy per-file validation above is unchanged (back-compat for Stage tests).
+
+const sha256buf = (buf) => createHash('sha256').update(buf).digest('hex');
+const binStartOf = (buf) => 20 + buf.readUInt32LE(12) + 8;
+
+export function analyzeObj(text) {
+  const positions = []; const uvs = []; const normals = [];
+  const faces = []; const materialsUsed = new Set();
+  let mtllib = null; let badIndex = 0; let badUv = 0; let missingUvFace = 0;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line.startsWith('mtllib ')) mtllib = line.slice(7).trim();
+    else if (line.startsWith('usemtl ')) materialsUsed.add(line.slice(7).trim());
+    else if (line.startsWith('v ')) positions.push(line.slice(2).trim().split(/\s+/).map(Number));
+    else if (line.startsWith('vt ')) uvs.push(line.slice(3).trim().split(/\s+/).map(Number));
+    else if (line.startsWith('vn ')) normals.push(line.slice(3).trim().split(/\s+/).map(Number));
+    else if (line.startsWith('f ')) {
+      const toks = line.slice(2).trim().split(/\s+/);
+      const face = toks.map((tok) => {
+        const parts = tok.split('/');
+        const vi = Number(parts[0]); const ti = parts.length > 1 && parts[1] !== '' ? Number(parts[1]) : null;
+        const ni = parts.length > 2 && parts[2] !== '' ? Number(parts[2]) : null;
+        if (ti === null) missingUvFace++;
+        if (!(vi >= 1 && vi <= positions.length)) badIndex++;
+        if (ti !== null && !(ti >= 1 && ti <= uvs.length)) badIndex++;
+        if (ni !== null && !(ni >= 1 && ni <= normals.length)) badIndex++;
+        return [vi - 1, ti === null ? -1 : ti - 1];
+      });
+      if (face.length === 3) faces.push(face);
+    }
+  }
+  let uvMinU = Infinity; let uvMaxU = -Infinity; let uvMinV = Infinity; let uvMaxV = -Infinity;
+  for (const [u, v] of uvs) {
+    if (!Number.isFinite(u) || !Number.isFinite(v) || u < -1e-4 || u > 1 + 1e-4 || v < -1e-4 || v > 1 + 1e-4) badUv++;
+    uvMinU = Math.min(uvMinU, u); uvMaxU = Math.max(uvMaxU, u);
+    uvMinV = Math.min(uvMinV, v); uvMaxV = Math.max(uvMaxV, v);
+  }
+  let degenerateUvTris = 0; let degenerateGeomTris = 0;
+  for (const [[a, ta], [b, tb], [c, tc]] of faces) {
+    if (ta >= 0 && tb >= 0 && tc >= 0) {
+      const [u1, v1] = uvs[ta]; const [u2, v2] = uvs[tb]; const [u3, v3] = uvs[tc];
+      const area2 = Math.abs((u2 - u1) * (v3 - v1) - (u3 - u1) * (v2 - v1));
+      if (!(area2 > 1e-12)) degenerateUvTris++;
+    }
+    const A = positions[a]; const B = positions[b]; const C = positions[c];
+    if (A && B && C) {
+      const ux = B[0] - A[0]; const uy = B[1] - A[1]; const uz = B[2] - A[2];
+      const vx = C[0] - A[0]; const vy = C[1] - A[1]; const vz = C[2] - A[2];
+      const cx = uy * vz - uz * vy; const cy = uz * vx - ux * vz; const cz = ux * vy - uy * vx;
+      if (Math.hypot(cx, cy, cz) < 1e-12) degenerateGeomTris++;
+    }
+  }
+  const finitePos = positions.every((p) => p.length === 3 && p.every(Number.isFinite));
+  return {
+    verts: positions.length, uvCount: uvs.length, normalCount: normals.length,
+    tris: faces.length, materialsUsed: [...materialsUsed], mtllib,
+    badIndex, badUv, missingUvFace, degenerateUvTris, degenerateGeomTris, finitePos,
+    uvRange: uvs.length ? { minU: uvMinU, maxU: uvMaxU, minV: uvMinV, maxV: uvMaxV } : null,
+  };
+}
+
+// Minimal 8-bit PNG decoder for environment-gen output (filter 0 rows).
+export function decodePng8(buf) {
+  if (buf.length < 33 || buf[0] !== 0x89) throw new Error('Not a PNG');
+  const width = buf.readUInt32BE(16); const height = buf.readUInt32BE(20);
+  const bitDepth = buf[24]; const colorType = buf[25];
+  if (bitDepth !== 8) throw new Error(`Unsupported PNG bit depth ${bitDepth}`);
+  const channels = colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 0 ? 1 : 0;
+  if (!channels) throw new Error(`Unsupported PNG color type ${colorType}`);
+  const idat = [];
+  let off = 8;
+  while (off < buf.length) {
+    const len = buf.readUInt32BE(off); const type = buf.toString('ascii', off + 4, off + 8);
+    if (type === 'IDAT') idat.push(buf.subarray(off + 8, off + 8 + len));
+    off += 12 + len;
+    if (type === 'IEND') break;
+  }
+  const raw = inflateSync(Buffer.concat(idat));
+  const stride = width * channels;
+  const data = Buffer.alloc(stride * height);
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)];
+    if (filter !== 0) throw new Error(`Unsupported PNG filter ${filter} on row ${y}`);
+    raw.copy(data, y * stride, y * (stride + 1) + 1, y * (stride + 1) + 1 + stride);
+  }
+  return { width, height, colorType, channels, data };
+}
+
+function distToSegV(px, py, ax, ay, bx, by) {
+  const dx = bx - ax; const dy = by - ay;
+  const len2 = dx * dx + dy * dy || 1;
+  const t = Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / len2));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+export function validateEnvironmentDir(dir) {
+  const checks = [];
+  const add = (name, ok, fail, detail) => {
+    checks.push({ name, status: ok ? 'PASS' : fail ? 'FAIL' : 'WARNING', detail });
+  };
+  const done = () => {
+    const status = checks.some((c) => c.status === 'FAIL') ? 'FAIL'
+      : checks.some((c) => c.status === 'WARNING') ? 'WARNING' : 'PASS';
+    return { status, checks };
+  };
+
+  const manifestPath = join(dir, 'environment.manifest.json');
+  if (!existsSync(manifestPath)) { add('manifest present', false, true, manifestPath); return done(); }
+  let manifest;
+  try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')); }
+  catch (e) { add('manifest parses', false, true, e.message); return done(); }
+  add('manifest format', manifest.format === 'aether-environment', true, `format=${manifest.format}`);
+  add('manifest version', manifest.formatVersion === 1, true, `formatVersion=${manifest.formatVersion}`);
+  add('manifest world dims', manifest.world?.width === 3000 && manifest.world?.height === 2000, true,
+    `${manifest.world?.width}x${manifest.world?.height}`);
+
+  // File hashes.
+  let hashFails = 0; let hashCount = 0;
+  for (const [rel, info] of Object.entries(manifest.files || {})) {
+    const p = join(dir, rel);
+    if (!existsSync(p)) { hashFails++; continue; }
+    hashCount++;
+    const buf = readFileSync(p);
+    if (buf.length !== info.bytes || sha256buf(buf) !== info.sha256) hashFails++;
+  }
+  add('manifest file hashes', hashFails === 0, true, `${hashCount} files hashed, ${hashFails} mismatches/missing`);
+
+  // Models: OBJ UVs + GLB TEXCOORD/indices/normals.
+  for (const m of manifest.models || []) {
+    const objPath = join(dir, m.obj);
+    if (!existsSync(objPath)) { add(`${m.id} OBJ present`, false, true, m.obj); continue; }
+    const a = analyzeObj(readFileSync(objPath, 'utf8'));
+    const uvOk = a.uvCount > 0 && a.uvCount === a.verts && a.badUv === 0 && a.missingUvFace === 0;
+    add(`${m.id} OBJ UVs`, uvOk, true, `vt=${a.uvCount} v=${a.verts} tris=${a.tris} badUv=${a.badUv} facesMissingUv=${a.missingUvFace}`);
+    add(`${m.id} OBJ indices`, a.badIndex === 0, true, `badIndex=${a.badIndex}`);
+    add(`${m.id} OBJ UV degenerates`, a.degenerateUvTris === 0, true, `degenerateUvTris=${a.degenerateUvTris}`);
+    add(`${m.id} OBJ geometry`, a.finitePos && a.tris > 0, true, `tris=${a.tris}` +
+      (a.degenerateGeomTris ? ` (warning: ${a.degenerateGeomTris} zero-area tris)` : ''));
+    if (a.degenerateGeomTris) checks[checks.length - 1].status = 'WARNING';
+
+    const glbPath = join(dir, m.glb);
+    if (!existsSync(glbPath)) { add(`${m.id} GLB present`, false, true, m.glb); continue; }
+    const buf = readFileSync(glbPath);
+    let json;
+    try { json = readGlbJson(buf); } catch (e) { add(`${m.id} GLB parses`, false, true, e.message); continue; }
+    const bin0 = binStartOf(buf);
+    let uvMissing = 0; let countMismatch = 0; let badIdx = 0; let badNrm = 0;
+    for (const mesh of json.meshes || []) {
+      for (const prim of mesh.primitives || []) {
+        const posAcc = (json.accessors || [])[prim.attributes.POSITION];
+        const nrmAcc = (json.accessors || [])[prim.attributes.NORMAL];
+        const uvAcc = prim.attributes.TEXCOORD_0 !== undefined ? (json.accessors || [])[prim.attributes.TEXCOORD_0] : null;
+        if (!posAcc || !uvAcc) { uvMissing++; continue; }
+        if (uvAcc.count !== posAcc.count || !nrmAcc || nrmAcc.count !== posAcc.count) countMismatch++;
+        const idxAcc = (json.accessors || [])[prim.indices];
+        if (idxAcc) {
+          const view = (json.bufferViews || [])[idxAcc.bufferView];
+          const step = idxAcc.componentType === 5125 ? 4 : 2;
+          let maxI = -1;
+          for (let i = 0; i < idxAcc.count; i++) {
+            const v = step === 4 ? buf.readUInt32LE(bin0 + view.byteOffset + i * 4) : buf.readUInt16LE(bin0 + view.byteOffset + i * 2);
+            if (v > maxI) maxI = v;
+          }
+          if (maxI >= posAcc.count) badIdx++;
+        }
+        if (nrmAcc) {
+          const view = (json.bufferViews || [])[nrmAcc.bufferView];
+          for (let i = 0; i < nrmAcc.count; i++) {
+            const x = buf.readFloatLE(bin0 + view.byteOffset + i * 12);
+            const y = buf.readFloatLE(bin0 + view.byteOffset + i * 12 + 4);
+            const z = buf.readFloatLE(bin0 + view.byteOffset + i * 12 + 8);
+            if (!Number.isFinite(x + y + z) || Math.hypot(x, y, z) < 0.9 || Math.hypot(x, y, z) > 1.1) { badNrm++; break; }
+          }
+        }
+      }
+    }
+    add(`${m.id} GLB TEXCOORD_0`, uvMissing === 0, true, `missingUvPrimitives=${uvMissing}`);
+    add(`${m.id} GLB attribute counts`, countMismatch === 0, true, `mismatches=${countMismatch}`);
+    add(`${m.id} GLB indices in range`, badIdx === 0, true, `badPrimitives=${badIdx}`);
+    add(`${m.id} GLB normals unit/finite`, badNrm === 0, true, `badPrimitives=${badNrm}`);
+  }
+
+  // Heightmap.
+  let heightGrid = null;
+  try {
+    const hm = decodePng8(readFileSync(join(dir, manifest.heightmap.path)));
+    heightGrid = hm;
+    add('heightmap dims', hm.width === manifest.heightmap.width && hm.height === manifest.heightmap.height, true, `${hm.width}x${hm.height}`);
+    const { min, max } = manifest.heightmap.encoding;
+    const toM = (v) => min + (v / 255) * (max - min);
+    let mn = Infinity; let mx = -Infinity; let sum = 0; let maxStep = 0;
+    for (let i = 0; i < hm.width * hm.height; i++) {
+      const v = toM(hm.data[i * hm.channels]);
+      if (v < mn) mn = v; if (v > mx) mx = v; sum += v;
+    }
+    // Neighbor steps in meters (slope sanity).
+    for (let y = 0; y < hm.height; y++) for (let x = 0; x < hm.width; x++) {
+      const i = (y * hm.width + x) * hm.channels;
+      if (x + 1 < hm.width) maxStep = Math.max(maxStep, Math.abs(toM(hm.data[i + hm.channels]) - toM(hm.data[i])));
+      if (y + 1 < hm.height) maxStep = Math.max(maxStep, Math.abs(toM(hm.data[i + hm.width * hm.channels]) - toM(hm.data[i])));
+    }
+    const mean = sum / (hm.width * hm.height);
+    add('heightmap relief present', mx - mn > 0.5, true, `min=${mn.toFixed(2)} max=${mx.toFixed(2)} mean=${mean.toFixed(2)}`);
+    add('heightmap slope sane', maxStep <= 0.75, maxStep > 2, `max neighbor step=${maxStep.toFixed(3)}m`);
+    const st = manifest.heightmap.stats;
+    add('heightmap stats match manifest', Math.abs(st.min - mn) < 0.06 && Math.abs(st.max - mx) < 0.06 && Math.abs(st.mean - mean) < 0.06, false,
+      `manifest min=${st.min} max=${st.max} mean=${st.mean}`);
+  } catch (e) { add('heightmap decodes', false, true, e.message); }
+
+  // Splat.
+  try {
+    const sp = decodePng8(readFileSync(join(dir, manifest.splat.path)));
+    add('splat dims', sp.width === manifest.splat.width && sp.height === manifest.splat.height, true, `${sp.width}x${sp.height}`);
+    const moss = decodePng8(readFileSync(join(dir, manifest.splat.mossPath)));
+    add('splat moss dims', moss.width === sp.width && moss.height === sp.height, true, `${moss.width}x${moss.height}`);
+    // Five weights live across two textures (RGBA + moss gray): combined sum must be 1.
+    let maxDev = 0;
+    for (let i = 0; i < sp.width * sp.height; i++) {
+      const s = (sp.data[i * 4] + sp.data[i * 4 + 1] + sp.data[i * 4 + 2] + sp.data[i * 4 + 3] + moss.data[i * moss.channels]) / 255;
+      maxDev = Math.max(maxDev, Math.abs(s - 1));
+    }
+    add('splat weights sum to 1 (RGBA+moss)', maxDev <= 0.03, true, `max |sum-1|=${maxDev.toFixed(4)}`);
+  } catch (e) { add('splat decodes', false, true, e.message); }
+
+  // Layer textures (D27.2): five tileable albedos matching splat layers.
+  try {
+    const layers = manifest.layerTextures || [];
+    add('layer textures count', layers.length === 5, true, `count=${layers.length}`);
+    for (const lt of layers) {
+      const img = decodePng8(readFileSync(join(dir, lt.path)));
+      let mn = Infinity; let mx = -Infinity;
+      for (let i = 0; i < img.width * img.height; i++) {
+        const v = img.data[i * img.channels];
+        if (v < mn) mn = v; if (v > mx) mx = v;
+      }
+      add(`layer texture ${lt.name}`, img.width === lt.width && img.height === lt.height && mx > mn, true,
+        `${img.width}x${img.height} range=${mn}..${mx}`);
+    }
+  } catch (e) { add('layer textures decode', false, true, e.message); }
+
+  // Scatter.
+  try {
+    const scatter = JSON.parse(readFileSync(join(dir, manifest.scatter.path), 'utf8'));
+    add('scatter format/version', String(scatter.format || '').endsWith('/scatter') && scatter.formatVersion === 1, true,
+      `${scatter.format} v${scatter.formatVersion}, seed=${scatter.seed}`);
+    const items = scatter.items || [];
+    let outOfBounds = 0; let nanItems = 0;
+    for (const it of items) {
+      if (!(it.x >= 0 && it.x <= 3000 && it.z >= 0 && it.z <= 2000)) outOfBounds++;
+      if (![it.x, it.z, it.y, it.r, it.s].every(Number.isFinite)) nanItems++;
+    }
+    add('scatter items in bounds', outOfBounds === 0 && nanItems === 0, true, `${items.length} items, outOfBounds=${outOfBounds} nonFinite=${nanItems}`);
+
+    // Lane clearance per category metadata.
+    const lanes = manifest.lanes || scatter.exclusions?.lanes || {};
+    const laneOf = (x, z) => {
+      let best = Infinity;
+      for (const lane of Object.values(lanes)) {
+        for (let i = 0; i + 1 < lane.length; i++) best = Math.min(best, distToSegV(x, z, lane[i].x, lane[i].y, lane[i + 1].x, lane[i + 1].y));
+      }
+      return best;
+    };
+    let laneViolations = 0;
+    for (const it of items) {
+      const need = scatter.categories?.[it.c]?.laneClear || 0;
+      if (need > 0 && laneOf(it.x, it.z) < need - 1e-6) laneViolations++;
+    }
+    add('scatter lane clearance', laneViolations === 0, true, `violations=${laneViolations}`);
+
+    // Min spacing within category.
+    let spacingViolations = 0;
+    const byCat = new Map();
+    for (const it of items) { if (!byCat.has(it.c)) byCat.set(it.c, []); byCat.get(it.c).push(it); }
+    for (const [cat, list] of byCat) {
+      const minD = scatter.categories?.[cat]?.minDist || 0;
+      if (!minD) continue;
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        if (Math.hypot(list[i].x - list[j].x, list[i].z - list[j].z) < minD - 1e-6) spacingViolations++;
+      }
+    }
+    add('scatter min spacing', spacingViolations === 0, true, `violations=${spacingViolations}`);
+
+    // Height agreement with heightmap (nearest sample).
+    if (heightGrid) {
+      const { min, max } = manifest.heightmap.encoding;
+      let worst = 0;
+      for (const it of items) {
+        const gx = Math.min(heightGrid.width - 1, Math.max(0, Math.round((it.x / 3000) * heightGrid.width - 0.5)));
+        const gzRow = Math.min(heightGrid.height - 1, Math.max(0, Math.round((1 - it.z / 2000) * heightGrid.height - 0.5)));
+        const enc = heightGrid.data[(gzRow * heightGrid.width + gx) * heightGrid.channels];
+        const hv = min + (enc / 255) * (max - min);
+        worst = Math.max(worst, Math.abs(hv - it.y));
+      }
+      add('scatter y matches heightmap', worst <= 0.25, worst > 0.5, `worst |Δy|=${worst.toFixed(3)}m`);
+    }
+  } catch (e) { add('scatter parses', false, true, e.message); }
+
+  return done();
+}
+
 // CLI
 const invoked = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 if (invoked) {
@@ -273,6 +581,13 @@ if (invoked) {
     const a = args.find((x) => x.startsWith(`--${name}=`));
     return a ? a.slice(name.length + 3) : undefined;
   };
+  const envDir = get('environment-dir');
+  if (envDir) {
+    if (!existsSync(envDir)) { console.error(`Environment dir not found: ${envDir}`); process.exit(2); }
+    const res = validateEnvironmentDir(envDir);
+    console.log(JSON.stringify(res, null, 2));
+    process.exit(res.status === 'FAIL' ? 1 : 0);
+  }
   const file = args.find((x) => !x.startsWith('--'));
   if (!file || !get('category') || !get('id')) {
     console.error('Usage: node tools/spark/validate.mjs <file> --category=<cat> --id=<id> [--check-only]');

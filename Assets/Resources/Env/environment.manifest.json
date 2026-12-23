@@ -1,0 +1,2816 @@
+{
+  "format": "aether-environment",
+  "formatVersion": 1,
+  "seed": 2701,
+  "generatedBy": "tools/spark/environment-gen.mjs (extends dressing-gen.mjs)",
+  "world": {
+    "width": 3000,
+    "height": 2000,
+    "units": "world units (1:1 with sim)",
+    "up": "+Y",
+    "groundPlane": "XZ",
+    "origin": "corner (0,0)",
+    "imageOrientation": "PNG row 0 = max z (v=1 top), matching ground-bake/Unity bake convention"
+  },
+  "heightmap": {
+    "path": "heightmap.png",
+    "width": 768,
+    "height": 512,
+    "encoding": {
+      "min": -4,
+      "max": 4,
+      "channels": "R=G=B normalized height"
+    },
+    "stats": {
+      "min": -3.018,
+      "max": 2.656,
+      "mean": -0.06
+    },
+    "usage": "visual-only relief; gameplay/collision remain server 2D"
+  },
+  "splat": {
+    "path": "splat.png",
+    "mossPath": "splat-moss.png",
+    "width": 768,
+    "height": 512,
+    "channels": {
+      "R": "grass",
+      "G": "dirt",
+      "B": "rock",
+      "A": "sand"
+    },
+    "moss": "separate grayscale (R=G=B) to keep the 4-channel engine texture standard",
+    "layers": [
+      "grass",
+      "dirt",
+      "rock",
+      "sand",
+      "moss"
+    ],
+    "usage": "combined weights (RGBA + moss) must sum to 1 per texel (validator-enforced)"
+  },
+  "layerTextures": [
+    {
+      "name": "grass",
+      "path": "textures/layer-grass.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "sRGB albedo, tileable"
+    },
+    {
+      "name": "dirt",
+      "path": "textures/layer-dirt.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "sRGB albedo, tileable"
+    },
+    {
+      "name": "rock",
+      "path": "textures/layer-rock.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "sRGB albedo, tileable"
+    },
+    {
+      "name": "sand",
+      "path": "textures/layer-sand.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "sRGB albedo, tileable"
+    },
+    {
+      "name": "moss",
+      "path": "textures/layer-moss.png",
+      "width": 256,
+      "height": 256,
+      "colorSpace": "sRGB albedo, tileable"
+    }
+  ],
+  "models": [
+    {
+      "id": "env-tree",
+      "obj": "models/env-tree.obj",
+      "mtl": "models/env-tree.mtl",
+      "glb": "models/env-tree.glb",
+      "tris": 424,
+      "verts": 1272,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "bark",
+          "color": [
+            0.36,
+            0.25,
+            0.15
+          ],
+          "roughness": 1
+        },
+        {
+          "name": "leafDark",
+          "color": [
+            0.12,
+            0.36,
+            0.24
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "leafLight",
+          "color": [
+            0.16,
+            0.48,
+            0.31
+          ],
+          "roughness": 0.95
+        }
+      ],
+      "lod": {
+        "lod0Tris": 424,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "env-rock",
+      "obj": "models/env-rock.obj",
+      "mtl": "models/env-rock.mtl",
+      "glb": "models/env-rock.glb",
+      "tris": 240,
+      "verts": 720,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "stone",
+          "color": [
+            0.39,
+            0.45,
+            0.55
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "stoneDark",
+          "color": [
+            0.28,
+            0.33,
+            0.41
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "moss",
+          "color": [
+            0.17,
+            0.37,
+            0.25
+          ],
+          "roughness": 0.95
+        }
+      ],
+      "lod": {
+        "lod0Tris": 240,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "unit-minion-melee",
+      "obj": "models/unit-minion-melee.obj",
+      "mtl": "models/unit-minion-melee.mtl",
+      "glb": "models/unit-minion-melee.glb",
+      "tris": 172,
+      "verts": 516,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "armor",
+          "color": [
+            0.25,
+            0.27,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "cloth",
+          "color": [
+            0.16,
+            0.16,
+            0.2
+          ],
+          "roughness": 1
+        },
+        {
+          "name": "steel",
+          "color": [
+            0.7,
+            0.72,
+            0.78
+          ],
+          "roughness": 0.35
+        },
+        {
+          "name": "trim",
+          "color": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "roughness": 0.8
+        }
+      ],
+      "lod": {
+        "lod0Tris": 172,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "unit-minion-ranged",
+      "obj": "models/unit-minion-ranged.obj",
+      "mtl": "models/unit-minion-ranged.mtl",
+      "glb": "models/unit-minion-ranged.glb",
+      "tris": 108,
+      "verts": 324,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "armor",
+          "color": [
+            0.25,
+            0.27,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "cloth",
+          "color": [
+            0.16,
+            0.16,
+            0.2
+          ],
+          "roughness": 1
+        },
+        {
+          "name": "steel",
+          "color": [
+            0.7,
+            0.72,
+            0.78
+          ],
+          "roughness": 0.35
+        },
+        {
+          "name": "trim",
+          "color": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "roughness": 0.8
+        }
+      ],
+      "lod": {
+        "lod0Tris": 108,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "structure-tower",
+      "obj": "models/structure-tower.obj",
+      "mtl": "models/structure-tower.mtl",
+      "glb": "models/structure-tower.glb",
+      "tris": 272,
+      "verts": 816,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "stone",
+          "color": [
+            0.29,
+            0.33,
+            0.44
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "darkmetal",
+          "color": [
+            0.15,
+            0.18,
+            0.26
+          ],
+          "roughness": 0.5
+        },
+        {
+          "name": "trim",
+          "color": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "roughness": 0.8
+        },
+        {
+          "name": "crystal",
+          "color": [
+            0.75,
+            0.9,
+            1
+          ],
+          "roughness": 0.2
+        }
+      ],
+      "lod": {
+        "lod0Tris": 272,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "structure-nexus",
+      "obj": "models/structure-nexus.obj",
+      "mtl": "models/structure-nexus.mtl",
+      "glb": "models/structure-nexus.glb",
+      "tris": 320,
+      "verts": 960,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "stone",
+          "color": [
+            0.29,
+            0.33,
+            0.44
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "darkmetal",
+          "color": [
+            0.15,
+            0.18,
+            0.26
+          ],
+          "roughness": 0.5
+        },
+        {
+          "name": "trim",
+          "color": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "roughness": 0.8
+        },
+        {
+          "name": "crystal",
+          "color": [
+            0.75,
+            0.9,
+            1
+          ],
+          "roughness": 0.2
+        }
+      ],
+      "lod": {
+        "lod0Tris": 320,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "structure-inhibitor",
+      "obj": "models/structure-inhibitor.obj",
+      "mtl": "models/structure-inhibitor.mtl",
+      "glb": "models/structure-inhibitor.glb",
+      "tris": 140,
+      "verts": 420,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "stone",
+          "color": [
+            0.29,
+            0.33,
+            0.44
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "darkmetal",
+          "color": [
+            0.15,
+            0.18,
+            0.26
+          ],
+          "roughness": 0.5
+        },
+        {
+          "name": "trim",
+          "color": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "roughness": 0.8
+        },
+        {
+          "name": "crystal",
+          "color": [
+            0.75,
+            0.9,
+            1
+          ],
+          "roughness": 0.2
+        }
+      ],
+      "lod": {
+        "lod0Tris": 140,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "unit-monster-small",
+      "obj": "models/unit-monster-small.obj",
+      "mtl": "models/unit-monster-small.mtl",
+      "glb": "models/unit-monster-small.glb",
+      "tris": 216,
+      "verts": 648,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "hide",
+          "color": [
+            0.25,
+            0.38,
+            0.07
+          ],
+          "roughness": 1
+        },
+        {
+          "name": "dark",
+          "color": [
+            0.1,
+            0.18,
+            0.02
+          ],
+          "roughness": 1
+        },
+        {
+          "name": "bone",
+          "color": [
+            0.8,
+            0.75,
+            0.64
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "glow",
+          "color": [
+            1,
+            0.35,
+            0.1
+          ],
+          "roughness": 0.4
+        }
+      ],
+      "lod": {
+        "lod0Tris": 216,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "unit-monster-large",
+      "obj": "models/unit-monster-large.obj",
+      "mtl": "models/unit-monster-large.mtl",
+      "glb": "models/unit-monster-large.glb",
+      "tris": 216,
+      "verts": 648,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "hide",
+          "color": [
+            0.25,
+            0.38,
+            0.07
+          ],
+          "roughness": 1
+        },
+        {
+          "name": "dark",
+          "color": [
+            0.1,
+            0.18,
+            0.02
+          ],
+          "roughness": 1
+        },
+        {
+          "name": "bone",
+          "color": [
+            0.8,
+            0.75,
+            0.64
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "glow",
+          "color": [
+            1,
+            0.35,
+            0.1
+          ],
+          "roughness": 0.4
+        }
+      ],
+      "lod": {
+        "lod0Tris": 216,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "unit-monster-elite",
+      "obj": "models/unit-monster-elite.obj",
+      "mtl": "models/unit-monster-elite.mtl",
+      "glb": "models/unit-monster-elite.glb",
+      "tris": 228,
+      "verts": 684,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "hide",
+          "color": [
+            0.25,
+            0.38,
+            0.07
+          ],
+          "roughness": 1
+        },
+        {
+          "name": "dark",
+          "color": [
+            0.1,
+            0.18,
+            0.02
+          ],
+          "roughness": 1
+        },
+        {
+          "name": "bone",
+          "color": [
+            0.8,
+            0.75,
+            0.64
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "glow",
+          "color": [
+            1,
+            0.35,
+            0.1
+          ],
+          "roughness": 0.4
+        }
+      ],
+      "lod": {
+        "lod0Tris": 228,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "unit-boss",
+      "obj": "models/unit-boss.obj",
+      "mtl": "models/unit-boss.mtl",
+      "glb": "models/unit-boss.glb",
+      "tris": 236,
+      "verts": 708,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "hide",
+          "color": [
+            0.25,
+            0.38,
+            0.07
+          ],
+          "roughness": 1
+        },
+        {
+          "name": "dark",
+          "color": [
+            0.1,
+            0.18,
+            0.02
+          ],
+          "roughness": 1
+        },
+        {
+          "name": "bone",
+          "color": [
+            0.8,
+            0.75,
+            0.64
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "glow",
+          "color": [
+            1,
+            0.35,
+            0.1
+          ],
+          "roughness": 0.4
+        }
+      ],
+      "lod": {
+        "lod0Tris": 236,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "env-tree-broadleaf-a",
+      "obj": "models/env-tree-broadleaf-a.obj",
+      "mtl": "models/env-tree-broadleaf-a.mtl",
+      "glb": "models/env-tree-broadleaf-a.glb",
+      "tris": 904,
+      "verts": 2712,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "bark",
+          "color": [
+            0.3,
+            0.22,
+            0.15
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "leafDark",
+          "color": [
+            0.1,
+            0.26,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafLight",
+          "color": [
+            0.16,
+            0.38,
+            0.22
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafGold",
+          "color": [
+            0.55,
+            0.45,
+            0.22
+          ],
+          "roughness": 0.85
+        },
+        {
+          "name": "stone",
+          "color": [
+            0.36,
+            0.4,
+            0.46
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "stoneDark",
+          "color": [
+            0.22,
+            0.25,
+            0.3
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "moss",
+          "color": [
+            0.16,
+            0.3,
+            0.16
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "stem",
+          "color": [
+            0.2,
+            0.35,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "petal",
+          "color": [
+            0.62,
+            0.3,
+            0.42
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "petalCore",
+          "color": [
+            0.78,
+            0.68,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "crystalGlow",
+          "color": [
+            0.1,
+            0.7,
+            0.75
+          ],
+          "roughness": 0.25
+        }
+      ],
+      "lod": {
+        "lod0Tris": 904,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "env-tree-broadleaf-b",
+      "obj": "models/env-tree-broadleaf-b.obj",
+      "mtl": "models/env-tree-broadleaf-b.mtl",
+      "glb": "models/env-tree-broadleaf-b.glb",
+      "tris": 904,
+      "verts": 2712,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "bark",
+          "color": [
+            0.3,
+            0.22,
+            0.15
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "leafDark",
+          "color": [
+            0.1,
+            0.26,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafLight",
+          "color": [
+            0.16,
+            0.38,
+            0.22
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafGold",
+          "color": [
+            0.55,
+            0.45,
+            0.22
+          ],
+          "roughness": 0.85
+        },
+        {
+          "name": "stone",
+          "color": [
+            0.36,
+            0.4,
+            0.46
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "stoneDark",
+          "color": [
+            0.22,
+            0.25,
+            0.3
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "moss",
+          "color": [
+            0.16,
+            0.3,
+            0.16
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "stem",
+          "color": [
+            0.2,
+            0.35,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "petal",
+          "color": [
+            0.62,
+            0.3,
+            0.42
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "petalCore",
+          "color": [
+            0.78,
+            0.68,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "crystalGlow",
+          "color": [
+            0.1,
+            0.7,
+            0.75
+          ],
+          "roughness": 0.25
+        }
+      ],
+      "lod": {
+        "lod0Tris": 904,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "env-tree-conifer",
+      "obj": "models/env-tree-conifer.obj",
+      "mtl": "models/env-tree-conifer.mtl",
+      "glb": "models/env-tree-conifer.glb",
+      "tris": 340,
+      "verts": 1020,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "bark",
+          "color": [
+            0.3,
+            0.22,
+            0.15
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "leafDark",
+          "color": [
+            0.1,
+            0.26,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafLight",
+          "color": [
+            0.16,
+            0.38,
+            0.22
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafGold",
+          "color": [
+            0.55,
+            0.45,
+            0.22
+          ],
+          "roughness": 0.85
+        },
+        {
+          "name": "stone",
+          "color": [
+            0.36,
+            0.4,
+            0.46
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "stoneDark",
+          "color": [
+            0.22,
+            0.25,
+            0.3
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "moss",
+          "color": [
+            0.16,
+            0.3,
+            0.16
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "stem",
+          "color": [
+            0.2,
+            0.35,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "petal",
+          "color": [
+            0.62,
+            0.3,
+            0.42
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "petalCore",
+          "color": [
+            0.78,
+            0.68,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "crystalGlow",
+          "color": [
+            0.1,
+            0.7,
+            0.75
+          ],
+          "roughness": 0.25
+        }
+      ],
+      "lod": {
+        "lod0Tris": 340,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "env-tree-aether",
+      "obj": "models/env-tree-aether.obj",
+      "mtl": "models/env-tree-aether.mtl",
+      "glb": "models/env-tree-aether.glb",
+      "tris": 1204,
+      "verts": 3612,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "bark",
+          "color": [
+            0.3,
+            0.22,
+            0.15
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "leafDark",
+          "color": [
+            0.1,
+            0.26,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafLight",
+          "color": [
+            0.16,
+            0.38,
+            0.22
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafGold",
+          "color": [
+            0.55,
+            0.45,
+            0.22
+          ],
+          "roughness": 0.85
+        },
+        {
+          "name": "stone",
+          "color": [
+            0.36,
+            0.4,
+            0.46
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "stoneDark",
+          "color": [
+            0.22,
+            0.25,
+            0.3
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "moss",
+          "color": [
+            0.16,
+            0.3,
+            0.16
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "stem",
+          "color": [
+            0.2,
+            0.35,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "petal",
+          "color": [
+            0.62,
+            0.3,
+            0.42
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "petalCore",
+          "color": [
+            0.78,
+            0.68,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "crystalGlow",
+          "color": [
+            0.1,
+            0.7,
+            0.75
+          ],
+          "roughness": 0.25
+        }
+      ],
+      "lod": {
+        "lod0Tris": 1204,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "env-rock-formation",
+      "obj": "models/env-rock-formation.obj",
+      "mtl": "models/env-rock-formation.mtl",
+      "glb": "models/env-rock-formation.glb",
+      "tris": 520,
+      "verts": 1560,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "bark",
+          "color": [
+            0.3,
+            0.22,
+            0.15
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "leafDark",
+          "color": [
+            0.1,
+            0.26,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafLight",
+          "color": [
+            0.16,
+            0.38,
+            0.22
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafGold",
+          "color": [
+            0.55,
+            0.45,
+            0.22
+          ],
+          "roughness": 0.85
+        },
+        {
+          "name": "stone",
+          "color": [
+            0.36,
+            0.4,
+            0.46
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "stoneDark",
+          "color": [
+            0.22,
+            0.25,
+            0.3
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "moss",
+          "color": [
+            0.16,
+            0.3,
+            0.16
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "stem",
+          "color": [
+            0.2,
+            0.35,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "petal",
+          "color": [
+            0.62,
+            0.3,
+            0.42
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "petalCore",
+          "color": [
+            0.78,
+            0.68,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "crystalGlow",
+          "color": [
+            0.1,
+            0.7,
+            0.75
+          ],
+          "roughness": 0.25
+        }
+      ],
+      "lod": {
+        "lod0Tris": 520,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "env-rock-mossy",
+      "obj": "models/env-rock-mossy.obj",
+      "mtl": "models/env-rock-mossy.mtl",
+      "glb": "models/env-rock-mossy.glb",
+      "tris": 620,
+      "verts": 1860,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "bark",
+          "color": [
+            0.3,
+            0.22,
+            0.15
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "leafDark",
+          "color": [
+            0.1,
+            0.26,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafLight",
+          "color": [
+            0.16,
+            0.38,
+            0.22
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafGold",
+          "color": [
+            0.55,
+            0.45,
+            0.22
+          ],
+          "roughness": 0.85
+        },
+        {
+          "name": "stone",
+          "color": [
+            0.36,
+            0.4,
+            0.46
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "stoneDark",
+          "color": [
+            0.22,
+            0.25,
+            0.3
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "moss",
+          "color": [
+            0.16,
+            0.3,
+            0.16
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "stem",
+          "color": [
+            0.2,
+            0.35,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "petal",
+          "color": [
+            0.62,
+            0.3,
+            0.42
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "petalCore",
+          "color": [
+            0.78,
+            0.68,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "crystalGlow",
+          "color": [
+            0.1,
+            0.7,
+            0.75
+          ],
+          "roughness": 0.25
+        }
+      ],
+      "lod": {
+        "lod0Tris": 620,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "env-bush-a",
+      "obj": "models/env-bush-a.obj",
+      "mtl": "models/env-bush-a.mtl",
+      "glb": "models/env-bush-a.glb",
+      "tris": 436,
+      "verts": 1308,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "bark",
+          "color": [
+            0.3,
+            0.22,
+            0.15
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "leafDark",
+          "color": [
+            0.1,
+            0.26,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafLight",
+          "color": [
+            0.16,
+            0.38,
+            0.22
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafGold",
+          "color": [
+            0.55,
+            0.45,
+            0.22
+          ],
+          "roughness": 0.85
+        },
+        {
+          "name": "stone",
+          "color": [
+            0.36,
+            0.4,
+            0.46
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "stoneDark",
+          "color": [
+            0.22,
+            0.25,
+            0.3
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "moss",
+          "color": [
+            0.16,
+            0.3,
+            0.16
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "stem",
+          "color": [
+            0.2,
+            0.35,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "petal",
+          "color": [
+            0.62,
+            0.3,
+            0.42
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "petalCore",
+          "color": [
+            0.78,
+            0.68,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "crystalGlow",
+          "color": [
+            0.1,
+            0.7,
+            0.75
+          ],
+          "roughness": 0.25
+        }
+      ],
+      "lod": {
+        "lod0Tris": 436,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "env-bush-b",
+      "obj": "models/env-bush-b.obj",
+      "mtl": "models/env-bush-b.mtl",
+      "glb": "models/env-bush-b.glb",
+      "tris": 516,
+      "verts": 1548,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "bark",
+          "color": [
+            0.3,
+            0.22,
+            0.15
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "leafDark",
+          "color": [
+            0.1,
+            0.26,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafLight",
+          "color": [
+            0.16,
+            0.38,
+            0.22
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafGold",
+          "color": [
+            0.55,
+            0.45,
+            0.22
+          ],
+          "roughness": 0.85
+        },
+        {
+          "name": "stone",
+          "color": [
+            0.36,
+            0.4,
+            0.46
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "stoneDark",
+          "color": [
+            0.22,
+            0.25,
+            0.3
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "moss",
+          "color": [
+            0.16,
+            0.3,
+            0.16
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "stem",
+          "color": [
+            0.2,
+            0.35,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "petal",
+          "color": [
+            0.62,
+            0.3,
+            0.42
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "petalCore",
+          "color": [
+            0.78,
+            0.68,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "crystalGlow",
+          "color": [
+            0.1,
+            0.7,
+            0.75
+          ],
+          "roughness": 0.25
+        }
+      ],
+      "lod": {
+        "lod0Tris": 516,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "env-fern",
+      "obj": "models/env-fern.obj",
+      "mtl": "models/env-fern.mtl",
+      "glb": "models/env-fern.glb",
+      "tris": 240,
+      "verts": 720,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "bark",
+          "color": [
+            0.3,
+            0.22,
+            0.15
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "leafDark",
+          "color": [
+            0.1,
+            0.26,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafLight",
+          "color": [
+            0.16,
+            0.38,
+            0.22
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafGold",
+          "color": [
+            0.55,
+            0.45,
+            0.22
+          ],
+          "roughness": 0.85
+        },
+        {
+          "name": "stone",
+          "color": [
+            0.36,
+            0.4,
+            0.46
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "stoneDark",
+          "color": [
+            0.22,
+            0.25,
+            0.3
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "moss",
+          "color": [
+            0.16,
+            0.3,
+            0.16
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "stem",
+          "color": [
+            0.2,
+            0.35,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "petal",
+          "color": [
+            0.62,
+            0.3,
+            0.42
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "petalCore",
+          "color": [
+            0.78,
+            0.68,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "crystalGlow",
+          "color": [
+            0.1,
+            0.7,
+            0.75
+          ],
+          "roughness": 0.25
+        }
+      ],
+      "lod": {
+        "lod0Tris": 240,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "env-flower-a",
+      "obj": "models/env-flower-a.obj",
+      "mtl": "models/env-flower-a.mtl",
+      "glb": "models/env-flower-a.glb",
+      "tris": 92,
+      "verts": 276,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "bark",
+          "color": [
+            0.3,
+            0.22,
+            0.15
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "leafDark",
+          "color": [
+            0.1,
+            0.26,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafLight",
+          "color": [
+            0.16,
+            0.38,
+            0.22
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafGold",
+          "color": [
+            0.55,
+            0.45,
+            0.22
+          ],
+          "roughness": 0.85
+        },
+        {
+          "name": "stone",
+          "color": [
+            0.36,
+            0.4,
+            0.46
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "stoneDark",
+          "color": [
+            0.22,
+            0.25,
+            0.3
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "moss",
+          "color": [
+            0.16,
+            0.3,
+            0.16
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "stem",
+          "color": [
+            0.2,
+            0.35,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "petal",
+          "color": [
+            0.62,
+            0.3,
+            0.42
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "petalCore",
+          "color": [
+            0.78,
+            0.68,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "crystalGlow",
+          "color": [
+            0.1,
+            0.7,
+            0.75
+          ],
+          "roughness": 0.25
+        }
+      ],
+      "lod": {
+        "lod0Tris": 92,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "env-flower-b",
+      "obj": "models/env-flower-b.obj",
+      "mtl": "models/env-flower-b.mtl",
+      "glb": "models/env-flower-b.glb",
+      "tris": 92,
+      "verts": 276,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "bark",
+          "color": [
+            0.3,
+            0.22,
+            0.15
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "leafDark",
+          "color": [
+            0.1,
+            0.26,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafLight",
+          "color": [
+            0.16,
+            0.38,
+            0.22
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafGold",
+          "color": [
+            0.55,
+            0.45,
+            0.22
+          ],
+          "roughness": 0.85
+        },
+        {
+          "name": "stone",
+          "color": [
+            0.36,
+            0.4,
+            0.46
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "stoneDark",
+          "color": [
+            0.22,
+            0.25,
+            0.3
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "moss",
+          "color": [
+            0.16,
+            0.3,
+            0.16
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "stem",
+          "color": [
+            0.2,
+            0.35,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "petal",
+          "color": [
+            0.62,
+            0.3,
+            0.42
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "petalCore",
+          "color": [
+            0.78,
+            0.68,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "crystalGlow",
+          "color": [
+            0.1,
+            0.7,
+            0.75
+          ],
+          "roughness": 0.25
+        }
+      ],
+      "lod": {
+        "lod0Tris": 92,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "env-grass-tuft",
+      "obj": "models/env-grass-tuft.obj",
+      "mtl": "models/env-grass-tuft.mtl",
+      "glb": "models/env-grass-tuft.glb",
+      "tris": 168,
+      "verts": 504,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "bark",
+          "color": [
+            0.3,
+            0.22,
+            0.15
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "leafDark",
+          "color": [
+            0.1,
+            0.26,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafLight",
+          "color": [
+            0.16,
+            0.38,
+            0.22
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafGold",
+          "color": [
+            0.55,
+            0.45,
+            0.22
+          ],
+          "roughness": 0.85
+        },
+        {
+          "name": "stone",
+          "color": [
+            0.36,
+            0.4,
+            0.46
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "stoneDark",
+          "color": [
+            0.22,
+            0.25,
+            0.3
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "moss",
+          "color": [
+            0.16,
+            0.3,
+            0.16
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "stem",
+          "color": [
+            0.2,
+            0.35,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "petal",
+          "color": [
+            0.62,
+            0.3,
+            0.42
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "petalCore",
+          "color": [
+            0.78,
+            0.68,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "crystalGlow",
+          "color": [
+            0.1,
+            0.7,
+            0.75
+          ],
+          "roughness": 0.25
+        }
+      ],
+      "lod": {
+        "lod0Tris": 168,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    },
+    {
+      "id": "env-roots",
+      "obj": "models/env-roots.obj",
+      "mtl": "models/env-roots.mtl",
+      "glb": "models/env-roots.glb",
+      "tris": 620,
+      "verts": 1860,
+      "degenerateUvTris": 0,
+      "uvRange": {
+        "minU": 0,
+        "maxU": 1,
+        "minV": 0,
+        "maxV": 1
+      },
+      "uv": {
+        "present": true,
+        "method": "per-triangle dominant-plane box projection (part bounds)",
+        "range": "[0,1]^2",
+        "glbVFlip": true
+      },
+      "materials": [
+        {
+          "name": "bark",
+          "color": [
+            0.3,
+            0.22,
+            0.15
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "leafDark",
+          "color": [
+            0.1,
+            0.26,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafLight",
+          "color": [
+            0.16,
+            0.38,
+            0.22
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "leafGold",
+          "color": [
+            0.55,
+            0.45,
+            0.22
+          ],
+          "roughness": 0.85
+        },
+        {
+          "name": "stone",
+          "color": [
+            0.36,
+            0.4,
+            0.46
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "stoneDark",
+          "color": [
+            0.22,
+            0.25,
+            0.3
+          ],
+          "roughness": 0.92
+        },
+        {
+          "name": "moss",
+          "color": [
+            0.16,
+            0.3,
+            0.16
+          ],
+          "roughness": 0.95
+        },
+        {
+          "name": "stem",
+          "color": [
+            0.2,
+            0.35,
+            0.16
+          ],
+          "roughness": 0.9
+        },
+        {
+          "name": "petal",
+          "color": [
+            0.62,
+            0.3,
+            0.42
+          ],
+          "roughness": 0.7
+        },
+        {
+          "name": "petalCore",
+          "color": [
+            0.78,
+            0.68,
+            0.32
+          ],
+          "roughness": 0.6
+        },
+        {
+          "name": "crystalGlow",
+          "color": [
+            0.1,
+            0.7,
+            0.75
+          ],
+          "roughness": 0.25
+        }
+      ],
+      "lod": {
+        "lod0Tris": 620,
+        "suggestedSplitWorldUnits": 1400,
+        "instancing": "static-or-entity"
+      }
+    }
+  ],
+  "scatter": {
+    "path": "scatter.json",
+    "categories": [
+      "tree",
+      "rock",
+      "bush",
+      "grass",
+      "flower",
+      "fern",
+      "root"
+    ],
+    "counts": 1521,
+    "note": "tree/rock reference shipped meshes; bush/grass/flower/fern/root are data-only cards until their meshes are authored (D27.4+)"
+  },
+  "lanes": {
+    "top": [
+      {
+        "x": 100,
+        "y": 1000
+      },
+      {
+        "x": 100,
+        "y": 150
+      },
+      {
+        "x": 2900,
+        "y": 150
+      },
+      {
+        "x": 2900,
+        "y": 1000
+      }
+    ],
+    "mid": [
+      {
+        "x": 100,
+        "y": 1000
+      },
+      {
+        "x": 2900,
+        "y": 1000
+      }
+    ],
+    "bottom": [
+      {
+        "x": 100,
+        "y": 1000
+      },
+      {
+        "x": 100,
+        "y": 1850
+      },
+      {
+        "x": 2900,
+        "y": 1850
+      },
+      {
+        "x": 2900,
+        "y": 1000
+      }
+    ]
+  },
+  "files": {
+    "models/env-tree.obj": {
+      "bytes": 109575,
+      "sha256": "fb9f8cf4ecd25b5040e97daab2e678cd62c5b39ea2575e3eb6932c0c68bbc571"
+    },
+    "models/env-tree.mtl": {
+      "bytes": 176,
+      "sha256": "2127536928472e0623bc5a1d0aad3dc0e15b4e559fc95c06c3fb475bda00f03b"
+    },
+    "models/env-tree.glb": {
+      "bytes": 47608,
+      "sha256": "23533cd6b256086e2d5cb3f9376616ace2db59b25e7389523280008ebba48c3e"
+    },
+    "models/env-rock.obj": {
+      "bytes": 60400,
+      "sha256": "af9803809f1f1d9d84fb4f9a864ee2907f0cb2fd32d006ac2f3ca41c59ceb920"
+    },
+    "models/env-rock.mtl": {
+      "bytes": 173,
+      "sha256": "1ff622e59c082c28a8cb443ab54ff9559cba501ed6de52a938a7a2271cddbbc0"
+    },
+    "models/env-rock.glb": {
+      "bytes": 27372,
+      "sha256": "671bfd7a70595012771da54268aca05597ab60650eb7c2ef050c88b616a41164"
+    },
+    "models/unit-minion-melee.obj": {
+      "bytes": 43500,
+      "sha256": "3daff42b7999e571e82aaca3b822ae10ed762a5934e71d229158560363ea91ef"
+    },
+    "models/unit-minion-melee.mtl": {
+      "bytes": 226,
+      "sha256": "53c4aeca728dc81727e3c32701c85519499c6a774866c32dc65e05cdb70cbdcb"
+    },
+    "models/unit-minion-melee.glb": {
+      "bytes": 22292,
+      "sha256": "09e6704f3d77d66a65c47e8d1da1a294ab660247051eec2a019f0c9393fc2ec4"
+    },
+    "models/unit-minion-ranged.obj": {
+      "bytes": 27120,
+      "sha256": "d0dda1c638e90369f388c46612f58be2176631bffe360f299b8ce995cd231395"
+    },
+    "models/unit-minion-ranged.mtl": {
+      "bytes": 226,
+      "sha256": "53c4aeca728dc81727e3c32701c85519499c6a774866c32dc65e05cdb70cbdcb"
+    },
+    "models/unit-minion-ranged.glb": {
+      "bytes": 15060,
+      "sha256": "aabf0e979f4177115681c63654569c28e72188f3c9a3801ed916ad928719745d"
+    },
+    "models/structure-tower.obj": {
+      "bytes": 70016,
+      "sha256": "c7794da10f5e1fe0922181eab9c6296d8a02e6e4747f1ab6a403c25a5c38a110"
+    },
+    "models/structure-tower.mtl": {
+      "bytes": 232,
+      "sha256": "b8462a1e28f69fddde4c00b250b10b7f8a0e4664ec6cf19d181a701165cbb081"
+    },
+    "models/structure-tower.glb": {
+      "bytes": 31164,
+      "sha256": "d99c0e41fa504c2241ea95c90a2906066c2f6671695d9818880cc4bdd3855a21"
+    },
+    "models/structure-nexus.obj": {
+      "bytes": 82359,
+      "sha256": "c772b34c6527b27185d43fd58fdc5a84fe414e0ebbe12755a2c9bde7483864ba"
+    },
+    "models/structure-nexus.mtl": {
+      "bytes": 232,
+      "sha256": "b8462a1e28f69fddde4c00b250b10b7f8a0e4664ec6cf19d181a701165cbb081"
+    },
+    "models/structure-nexus.glb": {
+      "bytes": 36028,
+      "sha256": "82337b5e1f480f033c159bb52ab22dd4017b2f72bd682bd08b945859f5e2ac74"
+    },
+    "models/structure-inhibitor.obj": {
+      "bytes": 35730,
+      "sha256": "e366fed14b3b1f2e7a1a0f411815494fed063e568dbac82e9bf67417566629c7"
+    },
+    "models/structure-inhibitor.mtl": {
+      "bytes": 232,
+      "sha256": "b8462a1e28f69fddde4c00b250b10b7f8a0e4664ec6cf19d181a701165cbb081"
+    },
+    "models/structure-inhibitor.glb": {
+      "bytes": 17036,
+      "sha256": "f309cac01e3d328f074241aa312545fdcbcab8da43c89378646e0f4c2914eae2"
+    },
+    "models/unit-monster-small.obj": {
+      "bytes": 54780,
+      "sha256": "030ccd420b2d9b02fb3decc71b92da3e8d9750df6fe26debc2773bba3b09038a"
+    },
+    "models/unit-monster-small.mtl": {
+      "bytes": 223,
+      "sha256": "06934fffd60e26fcc1fe49c54e6c1c34727c4a614eee104304e2b999515c06c0"
+    },
+    "models/unit-monster-small.glb": {
+      "bytes": 25540,
+      "sha256": "6a5bf1a0f69d1521c55b64bd9cd1d9be2f73618ea7c305afd41c676f2eb7e9f5"
+    },
+    "models/unit-monster-large.obj": {
+      "bytes": 55307,
+      "sha256": "62841fba72f2579896e93302a5d5d069637bf2cae428377bf65a4df096efc8b0"
+    },
+    "models/unit-monster-large.mtl": {
+      "bytes": 223,
+      "sha256": "06934fffd60e26fcc1fe49c54e6c1c34727c4a614eee104304e2b999515c06c0"
+    },
+    "models/unit-monster-large.glb": {
+      "bytes": 25576,
+      "sha256": "ec717467e20ba304a977395d4a17fdb7297dffcc86e22dd81c7b0ed0cb9e3ad0"
+    },
+    "models/unit-monster-elite.obj": {
+      "bytes": 58118,
+      "sha256": "7204b3ac11aa80badcd2c8a63b33ff7526a38989efadaba793d76f3694e56bd4"
+    },
+    "models/unit-monster-elite.mtl": {
+      "bytes": 223,
+      "sha256": "06934fffd60e26fcc1fe49c54e6c1c34727c4a614eee104304e2b999515c06c0"
+    },
+    "models/unit-monster-elite.glb": {
+      "bytes": 26688,
+      "sha256": "9c214d5d73eb9e2349c96f314f74e5619f43990693e0cd6dd4767f18b34216dc"
+    },
+    "models/unit-boss.obj": {
+      "bytes": 60989,
+      "sha256": "a2e80ac282d499e70e0dfbe482b990eaf01d1c21ee03d27892486f931876d038"
+    },
+    "models/unit-boss.mtl": {
+      "bytes": 223,
+      "sha256": "06934fffd60e26fcc1fe49c54e6c1c34727c4a614eee104304e2b999515c06c0"
+    },
+    "models/unit-boss.glb": {
+      "bytes": 27472,
+      "sha256": "24840adcd5677f770a31c5f7629ad990087641df20e87601915fe0cceb145dd8"
+    },
+    "models/env-tree-broadleaf-a.obj": {
+      "bytes": 237877,
+      "sha256": "f537f9694b779d234843778d1450f3b60bc472ab00d9ef33f2c91cebe9a80a8a"
+    },
+    "models/env-tree-broadleaf-a.mtl": {
+      "bytes": 647,
+      "sha256": "c30b27a155d16bbcbbd496f42e9c47a82e34e78944a1b2a94d47b7a8ca149cb3"
+    },
+    "models/env-tree-broadleaf-a.glb": {
+      "bytes": 99840,
+      "sha256": "210af7f8a03e215734dd7e2b1feaaaee0707e5a55a0606b7ea2935ece3fde0ca"
+    },
+    "models/env-tree-broadleaf-b.obj": {
+      "bytes": 238786,
+      "sha256": "2f25f169c84454813b45989b29b266d0d02ac6787c37f51ed6ad6b96e7e9873e"
+    },
+    "models/env-tree-broadleaf-b.mtl": {
+      "bytes": 647,
+      "sha256": "c30b27a155d16bbcbbd496f42e9c47a82e34e78944a1b2a94d47b7a8ca149cb3"
+    },
+    "models/env-tree-broadleaf-b.glb": {
+      "bytes": 99844,
+      "sha256": "a226b619222c25dcd9b32d6e97c377026828aad6aafac00383576f6cdfd2e7a0"
+    },
+    "models/env-tree-conifer.obj": {
+      "bytes": 86925,
+      "sha256": "c24821f92abffe98af4d58a8d82db8098f2b95d223349548bba9f8f290c9078c"
+    },
+    "models/env-tree-conifer.mtl": {
+      "bytes": 647,
+      "sha256": "c30b27a155d16bbcbbd496f42e9c47a82e34e78944a1b2a94d47b7a8ca149cb3"
+    },
+    "models/env-tree-conifer.glb": {
+      "bytes": 41300,
+      "sha256": "1b94b42addaeb6ef84bec2ab8fdcfd424518f245f94aaad33fbc1a19d6cc00a9"
+    },
+    "models/env-tree-aether.obj": {
+      "bytes": 318090,
+      "sha256": "d80a9bbe50adea8af2e556ba81c73051af5af13938ddce0aa7c6972c472f5921"
+    },
+    "models/env-tree-aether.mtl": {
+      "bytes": 647,
+      "sha256": "c30b27a155d16bbcbbd496f42e9c47a82e34e78944a1b2a94d47b7a8ca149cb3"
+    },
+    "models/env-tree-aether.glb": {
+      "bytes": 132592,
+      "sha256": "db48d9bccb324e4759a23b889c54cf1227409dafefba33b7d8867b11ffa350c3"
+    },
+    "models/env-rock-formation.obj": {
+      "bytes": 135654,
+      "sha256": "6083beeaa15aca462b170d8a597eb9a12fe660cbcb26e544b763e85dbe2e23a6"
+    },
+    "models/env-rock-formation.mtl": {
+      "bytes": 647,
+      "sha256": "c30b27a155d16bbcbbd496f42e9c47a82e34e78944a1b2a94d47b7a8ca149cb3"
+    },
+    "models/env-rock-formation.glb": {
+      "bytes": 56144,
+      "sha256": "171bd0ad45fa59206ae0829c9de399c82a5a77189259c48c7840b6978cbb49e3"
+    },
+    "models/env-rock-mossy.obj": {
+      "bytes": 162275,
+      "sha256": "14b5e8ef05c146d40ee9fa8f6e11a1397c22a421ace0b61422afadcf8edcbe46"
+    },
+    "models/env-rock-mossy.mtl": {
+      "bytes": 647,
+      "sha256": "c30b27a155d16bbcbbd496f42e9c47a82e34e78944a1b2a94d47b7a8ca149cb3"
+    },
+    "models/env-rock-mossy.glb": {
+      "bytes": 67108,
+      "sha256": "05e4d15c8ea7b8a26cb26c48e5480a00e929b9f7a32a3452a8e864255d5b12b1"
+    },
+    "models/env-bush-a.obj": {
+      "bytes": 112333,
+      "sha256": "4f55686bd8c8e841dbf9f0247127e824c42a3a21e71d72770caaade6e4b2bdbd"
+    },
+    "models/env-bush-a.mtl": {
+      "bytes": 647,
+      "sha256": "c30b27a155d16bbcbbd496f42e9c47a82e34e78944a1b2a94d47b7a8ca149cb3"
+    },
+    "models/env-bush-a.glb": {
+      "bytes": 48284,
+      "sha256": "8fbfefa75dbfb85d631fad9859e2f59c4cf889f766f8214a3e5dd283274e387b"
+    },
+    "models/env-bush-b.obj": {
+      "bytes": 133593,
+      "sha256": "3153d0dfadee5ad1654dc2b1913a69aa0bfbc5d1a8d99336468084614d0937d5"
+    },
+    "models/env-bush-b.mtl": {
+      "bytes": 647,
+      "sha256": "c30b27a155d16bbcbbd496f42e9c47a82e34e78944a1b2a94d47b7a8ca149cb3"
+    },
+    "models/env-bush-b.glb": {
+      "bytes": 56444,
+      "sha256": "3b116845b0433d18c72feabf537c04b3052dc70f9c299dfb8eafb4a82ae960bc"
+    },
+    "models/env-fern.obj": {
+      "bytes": 60831,
+      "sha256": "9195ee6453e0e8593d4a3735cdf27d670b6734575b5259b3c8e93a0251b166ee"
+    },
+    "models/env-fern.mtl": {
+      "bytes": 647,
+      "sha256": "c30b27a155d16bbcbbd496f42e9c47a82e34e78944a1b2a94d47b7a8ca149cb3"
+    },
+    "models/env-fern.glb": {
+      "bytes": 26812,
+      "sha256": "1438a43bfc93c663c877b5679afb43bb2026c23058dbfe461d4bb5e3c22ebe5d"
+    },
+    "models/env-flower-a.obj": {
+      "bytes": 23149,
+      "sha256": "1687d146350944bd435fdfed8c6fee997bc03f772ed604c489e69a67ed197208"
+    },
+    "models/env-flower-a.mtl": {
+      "bytes": 647,
+      "sha256": "c30b27a155d16bbcbbd496f42e9c47a82e34e78944a1b2a94d47b7a8ca149cb3"
+    },
+    "models/env-flower-a.glb": {
+      "bytes": 13136,
+      "sha256": "8bc948b3b15161e7389cf7f9f637318cc5d2db1d54d4475dab57b92e67be453f"
+    },
+    "models/env-flower-b.obj": {
+      "bytes": 23155,
+      "sha256": "8f11ee8246e03762a279b98a8887a20ce60b5dc135d26acd9755109c618864f8"
+    },
+    "models/env-flower-b.mtl": {
+      "bytes": 647,
+      "sha256": "c30b27a155d16bbcbbd496f42e9c47a82e34e78944a1b2a94d47b7a8ca149cb3"
+    },
+    "models/env-flower-b.glb": {
+      "bytes": 13136,
+      "sha256": "7e12a5858351db8f2eb0fa43dc96723fbdefbd2e7cd4686d305d5a06c7d2ac2e"
+    },
+    "models/env-grass-tuft.obj": {
+      "bytes": 42201,
+      "sha256": "e40944cc24e639a84609de4309c4eac338d94bb554d91cc5606abca3241674a8"
+    },
+    "models/env-grass-tuft.mtl": {
+      "bytes": 647,
+      "sha256": "c30b27a155d16bbcbbd496f42e9c47a82e34e78944a1b2a94d47b7a8ca149cb3"
+    },
+    "models/env-grass-tuft.glb": {
+      "bytes": 19452,
+      "sha256": "9a89e560cc71c1fe8baa91557a12fbbdd1b2b072994696297b264ca1f5df90a7"
+    },
+    "models/env-roots.obj": {
+      "bytes": 161312,
+      "sha256": "c6ce204c0e73bc640cfdd139c4e3347e9bc4fc2f6dc1027b0bd6fc257ca665f1"
+    },
+    "models/env-roots.mtl": {
+      "bytes": 647,
+      "sha256": "c30b27a155d16bbcbbd496f42e9c47a82e34e78944a1b2a94d47b7a8ca149cb3"
+    },
+    "models/env-roots.glb": {
+      "bytes": 66324,
+      "sha256": "cda5179b84abbf13a1fb041ed9cb1f11276c763d6a470a7e97c8d7bff80b7b56"
+    },
+    "heightmap.png": {
+      "bytes": 69232,
+      "sha256": "e002320d5f579c84c1fd0b21331f66b5eb32badf725eceab5610b05df0279491"
+    },
+    "splat.png": {
+      "bytes": 221695,
+      "sha256": "104c23cf6497b3a2a2ea50c5442e7da49e58746a8be041039abf924b27ee4c4a"
+    },
+    "splat-moss.png": {
+      "bytes": 56495,
+      "sha256": "dfbec62456401a54be3b63e69f37d4c79e6d67a63be69e5ce5b91248fe7cfa57"
+    },
+    "textures/layer-grass.png": {
+      "bytes": 37678,
+      "sha256": "f86daf23b11e150a9723086f246949e89f1b8a8581d4cbfd761ad3a03bb2aa86"
+    },
+    "textures/layer-dirt.png": {
+      "bytes": 38900,
+      "sha256": "6d4e0d0ce60cfe99a5d5d0a213ced6a7cb177d868310941e49de8be45d89173f"
+    },
+    "textures/layer-rock.png": {
+      "bytes": 25603,
+      "sha256": "f5c1bdc99aa3c3a8a6d7943d98c92f5daccf81a60a678a99fcdca922a1fccb79"
+    },
+    "textures/layer-sand.png": {
+      "bytes": 37375,
+      "sha256": "ba1c47f92e316ccad2ced584c29b01c753238242563fe4509afac14db4e63ae9"
+    },
+    "textures/layer-moss.png": {
+      "bytes": 25102,
+      "sha256": "56654b1303a25fb81c6ceba75aa289a6226282e54b83623c09967c107c91ddb6"
+    },
+    "scatter.json": {
+      "bytes": 283420,
+      "sha256": "4f1e0491ab42f8c19061e09154ffe12422c2f22ab58c1af7f633e268a599b94d"
+    }
+  }
+}

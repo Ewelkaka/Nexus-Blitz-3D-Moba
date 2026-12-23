@@ -24,7 +24,9 @@ namespace AetherGame
 
         private void OnEnable()
         {
-            GameClient.Instance.SnapshotsUpdated += Sync;
+            // Guarded (D27.2): Instance can be null when the scene plays
+            // before NetRunner wakes; OnDisable already guards the same way.
+            if (GameClient.Instance != null) GameClient.Instance.SnapshotsUpdated += Sync;
         }
 
         private void OnDisable()
@@ -62,7 +64,11 @@ namespace AetherGame
                     go = SpawnView(e, client);
                     _views[e.id] = go;
                 }
-                var p = new Vector3(e.pos != null ? e.pos.x : 0f, 0f, e.pos != null ? e.pos.y : 0f);
+                // Visual grounding on the v2 terrain (D27.2): height is 0 on
+                // lanes/pads/pit, so gameplay areas are unchanged; sim stays 2D.
+                var ex = e.pos != null ? e.pos.x : 0f;
+                var ez = e.pos != null ? e.pos.y : 0f;
+                var p = new Vector3(ex, EnvironmentData.SampleHeight(ex, ez), ez);
                 _serverPos[e.id] = p;
                 if (NetRules.ShouldSnap(Vector3.Distance(go.transform.position, p))) {
                     go.transform.position = p; // snap on teleport/respawn
@@ -91,7 +97,7 @@ namespace AetherGame
                 var minion = MinionArt.TrySpawn(e.minionType, e.team);
                 if (minion != null) {
                     minion.name = e.type + ":" + e.id;
-                    var mstart = new Vector3(e.pos != null ? e.pos.x : 0f, 0f, e.pos != null ? e.pos.y : 0f);
+                    var mstart = new Vector3(e.pos != null ? e.pos.x : 0f, EnvironmentData.SampleHeight(e.pos != null ? e.pos.x : 0f, e.pos != null ? e.pos.y : 0f), e.pos != null ? e.pos.y : 0f);
                     minion.transform.position = mstart;
                     _serverPos[e.id] = mstart;
                     return minion;
@@ -102,7 +108,7 @@ namespace AetherGame
                 var beast = MonsterArt.TrySpawn(e.type, e.radius);
                 if (beast != null) {
                     beast.name = e.type + ":" + e.id;
-                    var bstart = new Vector3(e.pos != null ? e.pos.x : 0f, 0f, e.pos != null ? e.pos.y : 0f);
+                    var bstart = new Vector3(e.pos != null ? e.pos.x : 0f, EnvironmentData.SampleHeight(e.pos != null ? e.pos.x : 0f, e.pos != null ? e.pos.y : 0f), e.pos != null ? e.pos.y : 0f);
                     beast.transform.position = bstart;
                     _serverPos[e.id] = bstart;
                     return beast;
@@ -113,7 +119,7 @@ namespace AetherGame
                 var structure = StructureArt.TrySpawn(e.type, e.team);
                 if (structure != null) {
                     structure.name = e.type + ":" + e.id;
-                    var sstart = new Vector3(e.pos != null ? e.pos.x : 0f, 0f, e.pos != null ? e.pos.y : 0f);
+                    var sstart = new Vector3(e.pos != null ? e.pos.x : 0f, EnvironmentData.SampleHeight(e.pos != null ? e.pos.x : 0f, e.pos != null ? e.pos.y : 0f), e.pos != null ? e.pos.y : 0f);
                     structure.transform.position = sstart;
                     _serverPos[e.id] = sstart;
                     return structure;
@@ -124,7 +130,7 @@ namespace AetherGame
                 var art = TerrainArt.TrySpawn(e.terrainType, e.radius);
                 if (art != null) {
                     art.name = e.type + ":" + e.id;
-                    var astart = new Vector3(e.pos != null ? e.pos.x : 0f, 0f, e.pos != null ? e.pos.y : 0f);
+                    var astart = new Vector3(e.pos != null ? e.pos.x : 0f, EnvironmentData.SampleHeight(e.pos != null ? e.pos.x : 0f, e.pos != null ? e.pos.y : 0f), e.pos != null ? e.pos.y : 0f);
                     art.transform.position = astart;
                     _serverPos[e.id] = astart;
                     return art;
@@ -156,7 +162,7 @@ namespace AetherGame
             if (rend != null) rend.material = MatFor(e.team);
             var start = new Vector3(e.pos != null ? e.pos.x : 0f, y, e.pos != null ? e.pos.y : 0f);
             go.transform.position = start;
-            _serverPos[e.id] = new Vector3(start.x, 0f, start.z);
+            _serverPos[e.id] = new Vector3(start.x, EnvironmentData.SampleHeight(start.x, start.z), start.z);
             return go;
         }
     }

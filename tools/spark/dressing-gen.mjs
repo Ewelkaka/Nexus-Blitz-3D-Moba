@@ -557,10 +557,303 @@ export function buildRock() {
   return { materials: ROCK_MATS, parts };
 }
 
+// ------------------------------------------------ D27.3 environment assets
+// Higher-fidelity dressing variants built from the same procedural
+// primitives as v1 (no external models, no new dependencies). Same
+// conventions: Y-up, origin at ground, 1:1 world units, seeded.
+// Every model is emitted to OBJ+MTL (Unity) and GLB (web) with UVs.
+
+export const ENV_MATS = [
+  { name: 'bark', color: [0.3, 0.22, 0.15], rough: 0.95 },
+  { name: 'leafDark', color: [0.1, 0.26, 0.16], rough: 0.9 },
+  { name: 'leafLight', color: [0.16, 0.38, 0.22], rough: 0.9 },
+  { name: 'leafGold', color: [0.55, 0.45, 0.22], rough: 0.85 },
+  { name: 'stone', color: [0.36, 0.4, 0.46], rough: 0.92 },
+  { name: 'stoneDark', color: [0.22, 0.25, 0.3], rough: 0.92 },
+  { name: 'moss', color: [0.16, 0.3, 0.16], rough: 0.95 },
+  { name: 'stem', color: [0.2, 0.35, 0.16], rough: 0.9 },
+  { name: 'petal', color: [0.62, 0.3, 0.42], rough: 0.7 },
+  { name: 'petalCore', color: [0.78, 0.68, 0.32], rough: 0.6 },
+  { name: 'crystalGlow', color: [0.1, 0.7, 0.75], rough: 0.25 },
+];
+const ENV_MAT = (name) => ENV_MATS.findIndex((m) => m.name === name);
+
+// Double-sided quad (4 tris: both windings) so foliage cards render in
+// Unity's single-sided Standard shader and in three.js without extra flags.
+export function quad(w, h) {
+  const x = w / 2;
+  return {
+    verts: [[-x, 0, 0], [x, 0, 0], [x, h, 0], [-x, h, 0]],
+    faces: [[0, 2, 1], [0, 3, 2], [0, 1, 2], [0, 2, 3]],
+  };
+}
+
+const blob = (r, seed, detail = 1, amt = 0.35) => displace(icosahedron(r, detail), amt, seed);
+
+// Broadleaf tree: tapered trunk, 3 branches, 7 canopy blobs (~1.1k tris).
+export function buildBroadleaf(seed, heightScale = 1) {
+  const s = heightScale;
+  const H = 44 * s;
+  const parts = [
+    {
+      name: 'trunk',
+      geos: [
+        translate(cylinder(6 * s, 10 * s, H, 8), [0, H / 2, 0]),
+        translate(rotate(cylinder(3.5, 5, 26 * s, 6), [0, 0, -0.7]), [7 * s, 38 * s, 2]),
+        translate(rotate(cylinder(3, 4.4, 22 * s, 6), [0.3, 0, 0.6]), [-6 * s, 40 * s, -3]),
+        translate(rotate(cylinder(2.4, 3.6, 18 * s, 6), [0.5, 0, -0.2]), [2 * s, 44 * s, 4]),
+      ],
+      mat: ENV_MAT('bark'),
+    },
+  ];
+  const blobs = [
+    { r: 24, p: [0, 56, 0], m: 'leafDark', d: 2, sd: seed + 1 },
+    { r: 18, p: [14, 64, 5], m: 'leafLight', d: 1, sd: seed + 2 },
+    { r: 16, p: [-13, 66, -6], m: 'leafDark', d: 1, sd: seed + 3 },
+    { r: 14, p: [3, 78, 0], m: 'leafLight', d: 1, sd: seed + 4 },
+    { r: 12, p: [-7, 74, 8], m: 'leafDark', d: 1, sd: seed + 5 },
+    { r: 10, p: [8, 86, -4], m: 'leafLight', d: 1, sd: seed + 6 },
+    { r: 9, p: [-2, 92, 3], m: 'leafDark', d: 1, sd: seed + 7 },
+  ];
+  blobs.forEach((b, i) => {
+    parts.push({
+      name: `canopy${i}`,
+      geos: [translate(blob(b.r * s, b.sd, b.d, 0.4), [b.p[0] * s, b.p[1] * s, b.p[2] * s])],
+      mat: ENV_MAT(b.m),
+    });
+  });
+  return { materials: ENV_MATS, parts };
+}
+
+// Conifer: trunk + 6 irregular tiers + needle blobs (~0.7k tris).
+export function buildConifer(seed) {
+  const parts = [
+    { name: 'trunk', geos: [translate(cylinder(2.5, 6, 96, 7), [0, 48, 0])], mat: ENV_MAT('bark') },
+  ];
+  let y = 18;
+  let r = 30;
+  for (let i = 0; i < 6; i++) {
+    parts.push({
+      name: `tier${i}`,
+      geos: [
+        translate(rotate(cylinder(0.6, r, 24, 8), [0, (i % 2 ? 0.06 : -0.05), 0]), [0, y + 12, 0]),
+        translate(blob(r * 0.32, seed + i, 0, 0.5), [(i % 2 ? 1 : -1) * r * 0.5, y + 9, (i % 3 - 1) * 4]),
+      ],
+      mat: ENV_MAT(i % 2 ? 'leafDark' : 'leafLight'),
+    });
+    y += 14;
+    r *= 0.8;
+  }
+  return { materials: ENV_MATS, parts };
+}
+
+// Fantasy Aether tree: broadleaf silhouette + golden canopy + crystal
+// shards + a vine spiralling up the trunk (~1.2k tris).
+export function buildAetherTree(seed) {
+  const base = buildBroadleaf(seed, 1.1);
+  base.parts[0].geos.push(translate(rotate(cylinder(1.2, 1.8, 34, 5), [0.4, 0, 0.5]), [-4, 30, 6]));
+  base.parts.push({
+    name: 'canopyGold',
+    geos: [
+      translate(blob(13, seed + 11, 1, 0.4), [2, 82, -2]),
+      translate(blob(10, seed + 12, 1, 0.45), [-9, 76, 5]),
+    ],
+    mat: ENV_MAT('leafGold'),
+  });
+  base.parts.push({
+    name: 'crystals',
+    geos: [
+      translate(scaleGeo(octa(4), [1, 4.5, 1]), [6, 70, 6]),
+      translate(scaleGeo(octa(3), [1, 3.8, 1]), [-5, 62, -7]),
+      translate(scaleGeo(octa(2.4), [1, 3.2, 1]), [11, 58, -2]),
+    ],
+    mat: ENV_MAT('crystalGlow'),
+  });
+  const vine = [];
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.1;
+    vine.push(translate(cylinder(0.8, 1.0, 9, 4), [Math.cos(a) * 8, 4 + i * 7, Math.sin(a) * 8]));
+  }
+  base.parts.push({ name: 'vine', geos: vine, mat: ENV_MAT('moss') });
+  return base;
+}
+
+// Rock formation: 3-4 displaced boulders + optional moss caps (~1.2k tris).
+export function buildRockFormation(seed, mossy) {
+  const parts = [
+    {
+      name: 'boulder',
+      geos: [
+        translate(scaleGeo(displace(icosahedron(1, 2), 0.42, seed), [30, 20, 26]), [0, 10, 0]),
+        translate(scaleGeo(displace(icosahedron(1, 1), 0.5, seed + 1), [14, 12, 12]), [24, 5, 6]),
+        translate(scaleGeo(displace(icosahedron(1, 1), 0.5, seed + 2), [9, 8, 10]), [-18, 3, -8]),
+      ],
+      mat: ENV_MAT('stone'),
+    },
+    {
+      name: 'fragments',
+      geos: [
+        translate(scaleGeo(displace(icosahedron(1, 0), 0.4, seed + 3), [7, 5, 7]), [32, 2, -10]),
+        translate(scaleGeo(displace(icosahedron(1, 0), 0.4, seed + 4), [5, 4, 6]), [-26, 1.5, 4]),
+      ],
+      mat: ENV_MAT('stoneDark'),
+    },
+  ];
+  if (mossy) {
+    parts.push({
+      name: 'mossCaps',
+      geos: [
+        translate(scaleGeo(blob(1, seed + 5, 1, 0.35), [16, 4, 12]), [2, 27, -2]),
+        translate(scaleGeo(blob(1, seed + 6, 0, 0.4), [7, 2.4, 6]), [24, 15, 6]),
+      ],
+      mat: ENV_MAT('moss'),
+    });
+  }
+  return { materials: ENV_MATS, parts };
+}
+
+// Bush: 4-5 blobs with stems (~0.5k tris).
+export function buildBush(seed, variant) {
+  const parts = [
+    {
+      name: 'stems',
+      geos: [
+        translate(cylinder(1.2, 2.2, 14, 5), [0, 7, 0]),
+        translate(rotate(cylinder(0.8, 1.6, 10, 4), [0, 0, 0.6]), [5, 8, 2]),
+      ],
+      mat: ENV_MAT('bark'),
+    },
+  ];
+  const n = 4 + variant;
+  const geosDark = [];
+  const geosLight = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + variant;
+    const r = 9 + (i % 3) * 3;
+    const g = translate(blob(r, seed + i, 1, 0.42), [Math.cos(a) * r * 0.8, 12 + (i % 2) * 5, Math.sin(a) * r * 0.8]);
+    (i % 2 ? geosLight : geosDark).push(g);
+  }
+  parts.push({ name: 'foliageDark', geos: geosDark, mat: ENV_MAT('leafDark') });
+  parts.push({ name: 'foliageLight', geos: geosLight, mat: ENV_MAT('leafLight') });
+  return { materials: ENV_MATS, parts };
+}
+
+// Fern: 10 arched fronds of 6 shrinking quads (~0.25k tris).
+export function buildFern(seed) {
+  const fronds = [];
+  for (let f = 0; f < 10; f++) {
+    const a = (f / 10) * Math.PI * 2;
+    const tilt = 0.55 + (f % 3) * 0.12;
+    let p = [0, 3, 0];
+    for (let k = 0; k < 6; k++) {
+      const w = 6 - k * 0.7;
+      const q = rotate(quad(w, 4), [0, a, tilt - k * 0.12]);
+      fronds.push(translate(q, [p[0], p[1], p[2]]));
+      p = [p[0] + Math.cos(a) * 2.4, p[1] + 3.2 - k * 0.35, p[2] + Math.sin(a) * 2.4];
+    }
+  }
+  return {
+    materials: ENV_MATS,
+    parts: [{ name: 'fronds', geos: fronds, mat: ENV_MAT('leafLight') }],
+  };
+}
+
+// Flower: stem + 6 petals + core (~0.3k tris).
+export function buildFlower(seed, petalMat) {
+  const petals = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    petals.push(translate(
+      scaleGeo(octa(2.2), [1, 0.35, 0.55]),
+      [Math.cos(a) * 2.6, 11, Math.sin(a) * 2.6],
+    ));
+  }
+  return {
+    materials: ENV_MATS,
+    parts: [
+      {
+        name: 'stem',
+        geos: [
+          translate(cylinder(0.6, 1.0, 10, 5), [0, 5, 0]),
+          translate(rotate(quad(4, 6), [0, 0.6, 0.9]), [1.5, 4, 0]),
+        ],
+        mat: ENV_MAT('stem'),
+      },
+      { name: 'petals', geos: petals, mat: ENV_MAT(petalMat) },
+      { name: 'core', geos: [translate(icosahedron(1.4, 0), [0, 11.4, 0])], mat: ENV_MAT('petalCore') },
+    ],
+  };
+}
+
+// Grass tuft: 14 bent blades, 3 double-sided quad segments each (~0.2k tris).
+export function buildGrassTuft(seed) {
+  const blades = [];
+  for (let b = 0; b < 14; b++) {
+    const a = b * 2.4 + seed * 0.01;
+    const lean = 0.25 + (b % 4) * 0.12;
+    let y = 0; let x = Math.cos(a) * (b % 5); let z = Math.sin(a) * (b % 5);
+    for (let k = 0; k < 3; k++) {
+      const w = 2.4 - k * 0.55;
+      blades.push(translate(rotate(quad(w, 5), [lean * (k + 1), a, 0]), [x, y, z]));
+      y += 4.4;
+      x += Math.cos(a) * lean * 1.6;
+      z += Math.sin(a) * lean * 1.6;
+    }
+  }
+  return {
+    materials: ENV_MATS,
+    parts: [{ name: 'blades', geos: blades, mat: ENV_MAT('leafLight') }],
+  };
+}
+
+// Roots: 5 chains of curved cylinder segments hugging the ground (~0.4k tris).
+export function buildRoots(seed) {
+  const geos = [];
+  for (let c = 0; c < 5; c++) {
+    const a = (c / 5) * Math.PI * 2 + 0.3;
+    let x = Math.cos(a) * 4; let z = Math.sin(a) * 4;
+    for (let k = 0; k < 6; k++) {
+      const r = 2.6 - k * 0.3;
+      geos.push(translate(
+        rotate(cylinder(r * 0.7, r, 6, 5), [0.5, a + k * 0.25, 0]),
+        [x, 1.4 + Math.sin(k) * 0.6, z],
+      ));
+      x += Math.cos(a) * 5;
+      z += Math.sin(a) * 5;
+    }
+  }
+  return {
+    materials: ENV_MATS,
+    parts: [
+      { name: 'roots', geos, mat: ENV_MAT('bark') },
+      { name: 'mossTip', geos: [translate(blob(3, seed, 0, 0.4), [10, 2, -6])], mat: ENV_MAT('moss') },
+    ],
+  };
+}
+
+// Registry of the D27.3 dressing variants (ids are stable asset names
+// referenced by the scatter manifest and both clients).
+export function buildEnvironmentAssets() {
+  return {
+    'env-tree-broadleaf-a': buildBroadleaf(101, 1.0),
+    'env-tree-broadleaf-b': buildBroadleaf(202, 1.22),
+    'env-tree-conifer': buildConifer(303),
+    'env-tree-aether': buildAetherTree(404),
+    'env-rock-formation': buildRockFormation(505, false),
+    'env-rock-mossy': buildRockFormation(606, true),
+    'env-bush-a': buildBush(707, 1),
+    'env-bush-b': buildBush(808, 2),
+    'env-fern': buildFern(909),
+    'env-flower-a': buildFlower(1010, 'petal'),
+    'env-flower-b': buildFlower(1111, 'crystalGlow'),
+    'env-grass-tuft': buildGrassTuft(1212),
+    'env-roots': buildRoots(1313),
+  };
+}
+
 // Expand merged part geos into flat-shaded triangles:
 // { positions: [[x,y,z]...], normals: [...], tris: [i,j,k]... }.
-export function flattenPart(part) {
-  const positions = [];
+export function flattenPart(part) {  const positions = [];
   const normals = [];
   const tris = [];
   for (const geo of part.geos) {
@@ -580,9 +873,49 @@ export function flattenPart(part) {
   return { positions, normals, tris };
 }
 
+// ---------------------------------------------------------------- UV (D27.1)
+// Per-triangle dominant-plane box projection, normalized to the part bounds
+// (UV in [0,1]). Deterministic; positions/normals/indices are never touched —
+// UVs are a parallel array aligned with flat.positions (triangle soup, so
+// per-face projection seams fall on existing hard edges). Trade-off (accepted
+// for low-poly dressing): texel density varies with part size; tiling sets
+// must be authored per material family, not per world scale.
+
+export function assignUvs(flat) {
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (const p of flat.positions) {
+    for (let k = 0; k < 3; k++) {
+      if (p[k] < min[k]) min[k] = p[k];
+      if (p[k] > max[k]) max[k] = p[k];
+    }
+  }
+  const range = [0, 1, 2].map((k) => (max[k] - min[k]) || 1);
+  const uvs = new Array(flat.positions.length);
+  const axesFor = (n) => {
+    const ax = Math.abs(n[0]); const ay = Math.abs(n[1]); const az = Math.abs(n[2]);
+    if (ax >= ay && ax >= az) return [2, 1]; // YZ plane
+    if (ay >= az) return [0, 2]; // XZ plane
+    return [0, 1]; // XY plane
+  };
+  for (const tri of flat.tris) {
+    const [ia, ib, ic] = tri;
+    const [uAxis, vAxis] = axesFor(flat.normals[ia]);
+    for (const i of tri) {
+      const p = flat.positions[i];
+      const u = Math.min(1, Math.max(0, (p[uAxis] - min[uAxis]) / range[uAxis]));
+      const v = Math.min(1, Math.max(0, (p[vAxis] - min[vAxis]) / range[vAxis]));
+      uvs[i] = [u, v];
+    }
+    void ib; void ic;
+  }
+  return uvs;
+}
+
 // ---------------------------------------------------------------- OBJ+MTL
 
-export function emitObj(model, mtlName) {
+export function emitObj(model, mtlName, opts = {}) {
+  const withUv = !!(opts && opts.uv);
   const lines = [`mtllib ${mtlName}`, ''];
   let offset = 1;
   model.parts.forEach((part, pi) => {
@@ -590,9 +923,15 @@ export function emitObj(model, mtlName) {
     lines.push(`o ${part.name}_${pi}`, `usemtl ${mat.name}`);
     const flat = flattenPart(part);
     for (const p of flat.positions) lines.push(`v ${p[0].toFixed(4)} ${p[1].toFixed(4)} ${p[2].toFixed(4)}`);
+    const uvs = withUv ? assignUvs(flat) : null;
+    if (uvs) for (const t of uvs) lines.push(`vt ${t[0].toFixed(5)} ${t[1].toFixed(5)}`);
     for (const n of flat.normals) lines.push(`vn ${n[0].toFixed(5)} ${n[1].toFixed(5)} ${n[2].toFixed(5)}`);
     for (const [a, b, c] of flat.tris) {
-      lines.push(`f ${a + offset}//${a + offset} ${b + offset}//${b + offset} ${c + offset}//${c + offset}`);
+      if (uvs) {
+        lines.push(`f ${a + offset}/${a + offset}/${a + offset} ${b + offset}/${b + offset}/${b + offset} ${c + offset}/${c + offset}/${c + offset}`);
+      } else {
+        lines.push(`f ${a + offset}//${a + offset} ${b + offset}//${b + offset} ${c + offset}//${c + offset}`);
+      }
     }
     offset += flat.positions.length;
     lines.push('');
@@ -613,7 +952,8 @@ export function emitMtl(model) {
 // One mesh+node per part, PBR materials, no extensions. three.js
 // GLTFLoader-compatible; validator requires >= 1 material.
 
-export function emitGlb(model, name) {
+export function emitGlb(model, name, opts = {}) {
+  const withUv = !!(opts && opts.uv);
   const flats = model.parts.map(flattenPart);
   const chunks = []; // { kind: 'pos'|'nrm'|'idx', part }
   const binParts = [];
@@ -661,25 +1001,49 @@ export function emitGlb(model, name) {
         else idx.writeUInt16LE(t[k], (i * 3 + k) * 2);
       }
     });
-    const posOff = push(pos); const nrmOff = push(nrm); const idxOff = push(idx);
+    const posOff = push(pos); const nrmOff = push(nrm);
     const posView = addView(posOff, pos.length);
     const nrmView = addView(nrmOff, nrm.length);
-    const idxView = addView(idxOff, idx.length);
+    const posAcc = accessors.length;
     accessors.push(
       { bufferView: posView, componentType: 5126, count: flat.positions.length, type: 'VEC3', min, max },
       { bufferView: nrmView, componentType: 5126, count: flat.normals.length, type: 'VEC3' },
-      { bufferView: idxView, componentType: use32 ? 5125 : 5123, count: idxCount, type: 'SCALAR' },
     );
-    chunks.push({ part: flats.indexOf(flat) });
+    let uvAcc = null;
+    if (withUv) {
+      // glTF UV origin is top-left; OBJ/v2 UVs are bottom-left -> flip V.
+      const uvs = assignUvs(flat);
+      const uvBuf = Buffer.alloc(uvs.length * 2 * 4);
+      let uvMin = [Infinity, Infinity]; let uvMax = [-Infinity, -Infinity];
+      uvs.forEach(([u, v], i) => {
+        const vv = 1 - v;
+        uvBuf.writeFloatLE(u, i * 8); uvBuf.writeFloatLE(vv, i * 8 + 4);
+        uvMin = [Math.min(uvMin[0], u), Math.min(uvMin[1], vv)];
+        uvMax = [Math.max(uvMax[0], u), Math.max(uvMax[1], vv)];
+      });
+      const uvOff = push(uvBuf);
+      uvAcc = accessors.length;
+      accessors.push({ bufferView: addView(uvOff, uvBuf.length), componentType: 5126, count: uvs.length, type: 'VEC2', min: uvMin, max: uvMax });
+    }
+    const idxOff = push(idx);
+    const idxView = addView(idxOff, idx.length);
+    const idxAcc = accessors.length;
+    accessors.push({ bufferView: idxView, componentType: use32 ? 5125 : 5123, count: idxCount, type: 'SCALAR' });
+    chunks.push({ part: flats.indexOf(flat), pos: posAcc, nrm: posAcc + 1, uv: uvAcc, idx: idxAcc });
   });
-  const meshes = model.parts.map((part, pi) => ({
-    name: part.name,
-    primitives: [{
-      attributes: { POSITION: pi * 3, NORMAL: pi * 3 + 1 },
-      indices: pi * 3 + 2,
-      material: part.mat,
-    }],
-  }));
+  const meshes = model.parts.map((part, pi) => {
+    const acc = chunks[pi];
+    const attributes = { POSITION: acc.pos, NORMAL: acc.nrm };
+    if (acc.uv !== null && acc.uv !== undefined) attributes.TEXCOORD_0 = acc.uv;
+    return {
+      name: part.name,
+      primitives: [{
+        attributes,
+        indices: acc.idx,
+        material: part.mat,
+      }],
+    };
+  });
   const json = {
     asset: { version: '2.0', generator: 'aether-dressing-gen/1' },
     scene: 0,
@@ -720,19 +1084,10 @@ export function emitGlb(model, name) {
   return out;
 }
 
-// ---------------------------------------------------------------- CLI
-
-const invoked = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
-if (invoked) {
-  const args = process.argv.slice(2);
-  const get = (name, def) => {
-    const a = args.find((x) => x.startsWith(`--${name}=`));
-    return a ? a.slice(name.length + 3) : def;
-  };
-  const HERE = dirname(fileURLToPath(import.meta.url));
-  const outDir = join(HERE, get('out', 'out'));
-  mkdirSync(outDir, { recursive: true });
-  const models = {
+// All 11 shared dressing/unit models, keyed by asset id (single registry
+// used by the CLI below and by environment-gen.mjs v2).
+export function buildAllModels() {
+  return {
     'env-tree': buildTree(),
     'env-rock': buildRock(),
     'unit-minion-melee': buildMinionMelee(),
@@ -745,6 +1100,21 @@ if (invoked) {
     'unit-monster-elite': buildMonsterElite(),
     'unit-boss': buildBoss(),
   };
+}
+
+// ---------------------------------------------------------------- CLI
+
+const invoked = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (invoked) {
+  const args = process.argv.slice(2);
+  const get = (name, def) => {
+    const a = args.find((x) => x.startsWith(`--${name}=`));
+    return a ? a.slice(name.length + 3) : def;
+  };
+  const HERE = dirname(fileURLToPath(import.meta.url));
+  const outDir = join(HERE, get('out', 'out'));
+  mkdirSync(outDir, { recursive: true });
+  const models = buildAllModels();
   for (const [id, model] of Object.entries(models)) {
     const tris = model.parts.reduce((n, p) => n + flattenPart(p).tris.length, 0);
     writeFileSync(join(outDir, `${id}.obj`), emitObj(model, `${id}.mtl`));

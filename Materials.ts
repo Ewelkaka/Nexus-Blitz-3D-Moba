@@ -5,6 +5,32 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 // plus shared vertex-colored materials. No external assets, no new packages.
 
 // ---------- seeded RNG ----------
+// Bilinear sampler over a generator height grid (D27.2). Data layout:
+// row 0 = max z (image top), sample (i,j) center at world
+// ((i+0.5)/width*worldW, (1-(j+0.5)/height)*worldH) — same convention in
+// Unity (EnvironmentData.SampleHeight) and the parity tests.
+export function makeGridSampler(
+  data: ArrayLike<number>,
+  width: number,
+  height: number,
+  min: number,
+  max: number,
+  worldW = 3000,
+  worldH = 2000,
+): (x: number, z: number) => number {
+  const at = (gx: number, gy: number) => data[gy * width + gx];
+  return (x, z) => {
+    const fx = Math.min(width - 1.001, Math.max(0, (x / worldW) * width - 0.5));
+    const fy = Math.min(height - 1.001, Math.max(0, (1 - z / worldH) * height - 0.5));
+    const x0 = Math.floor(fx); const y0 = Math.floor(fy);
+    const tx = fx - x0; const ty = fy - y0;
+    const v00 = at(x0, y0); const v10 = at(x0 + 1, y0);
+    const v01 = at(x0, y0 + 1); const v11 = at(x0 + 1, y0 + 1);
+    const raw = (v00 * (1 - tx) + v10 * tx) * (1 - ty) + (v01 * (1 - tx) + v11 * tx) * ty;
+    return min + raw * (max - min);
+  };
+}
+
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -609,6 +635,34 @@ export function woodMat(): THREE.MeshStandardMaterial {
 
 export function barkMat(): THREE.MeshStandardMaterial {
   return cachedMat('bark', () => new THREE.MeshStandardMaterial({ map: barkTex(), roughness: 0.95, metalness: 0 }));
+}
+
+/** Leaf finish shared by the instanced canopy. The detail map breaks up the
+ * otherwise flat vertex colours without adding another texture asset. */
+export function leafMat(): THREE.MeshStandardMaterial {
+  return cachedMat('leaf', () => new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    map: detailNoiseTex(),
+    roughness: 0.94,
+    metalness: 0,
+    envMapIntensity: 0.55,
+  }));
+}
+
+/** Weathered rock finish shared by environment dressing. */
+export function rockMat(): THREE.MeshStandardMaterial {
+  return cachedMat('rock', () => {
+    const blocks = stoneBlockMaps();
+    return new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      map: blocks.map,
+      normalMap: blocks.normalMap,
+      roughnessMap: blocks.roughnessMap,
+      roughness: 0.96,
+      metalness: 0.01,
+      envMapIntensity: 0.5,
+    });
+  });
 }
 
 export function grassMat(): THREE.MeshStandardMaterial {
