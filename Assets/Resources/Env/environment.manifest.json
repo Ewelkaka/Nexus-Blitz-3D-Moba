@@ -86,6 +86,32 @@
       "colorSpace": "sRGB albedo, tileable"
     }
   ],
+  "materialTextures": [
+    {
+      "family": "bark",
+      "albedo": "textures/mat-bark-albedo.png",
+      "normal": "textures/mat-bark-normal.png",
+      "rough": "textures/mat-bark-rough.png"
+    },
+    {
+      "family": "leaf",
+      "albedo": "textures/mat-leaf-albedo.png",
+      "normal": "textures/mat-leaf-normal.png",
+      "rough": "textures/mat-leaf-rough.png"
+    },
+    {
+      "family": "stone",
+      "albedo": "textures/mat-stone-albedo.png",
+      "normal": "textures/mat-stone-normal.png",
+      "rough": "textures/mat-stone-rough.png"
+    },
+    {
+      "family": "moss",
+      "albedo": "textures/mat-moss-albedo.png",
+      "normal": "textures/mat-moss-normal.png",
+      "rough": "textures/mat-moss-rough.png"
+    }
+  ],
   "models": [
     {
       "id": "env-tree",
@@ -2807,6 +2833,54 @@
     "textures/layer-moss.png": {
       "bytes": 25102,
       "sha256": "56654b1303a25fb81c6ceba75aa289a6226282e54b83623c09967c107c91ddb6"
+    },
+    "textures/mat-bark-albedo.png": {
+      "bytes": 24206,
+      "sha256": "3e549864b4fe6428c06ef867c78d87b985f1c554ee8d4594cf9f561137337c6f"
+    },
+    "textures/mat-bark-normal.png": {
+      "bytes": 45178,
+      "sha256": "d2bcb2f7b9082795b89b375d8b6a8185eb1025fe9b1d6b9444dab8c6994be5c0"
+    },
+    "textures/mat-bark-rough.png": {
+      "bytes": 14269,
+      "sha256": "0609c7ff82cf518610c3295cdfe4c14374743532b1dd6546783edefc70d8d300"
+    },
+    "textures/mat-leaf-albedo.png": {
+      "bytes": 42144,
+      "sha256": "a6b365b77ee834a4f792b1d5d8b2e7a81218a6d7145840ecf0c41eaf7a479e18"
+    },
+    "textures/mat-leaf-normal.png": {
+      "bytes": 66713,
+      "sha256": "b869e59e7fd5487b311b9e45e2c834b75f15a6c13975ee62c2063b60e643a907"
+    },
+    "textures/mat-leaf-rough.png": {
+      "bytes": 14295,
+      "sha256": "b24bcc387425c57d2c10a09c1330e80d2ea0d55e0b511905ad63909b90da7018"
+    },
+    "textures/mat-stone-albedo.png": {
+      "bytes": 44743,
+      "sha256": "682f53a02d5315a5e76013e9a7ef227d65b1a96eda88978cbeb35ffa9deb00fe"
+    },
+    "textures/mat-stone-normal.png": {
+      "bytes": 71526,
+      "sha256": "e1a5ac9a34b1e47fcf88a438b5c99b2cbbb1017c951863f0798418a0f34ccc65"
+    },
+    "textures/mat-stone-rough.png": {
+      "bytes": 13875,
+      "sha256": "738afa8ed31a8917d487a267bbc5fdb96c8d49819e098b6a719187aea4e1783d"
+    },
+    "textures/mat-moss-albedo.png": {
+      "bytes": 22442,
+      "sha256": "8fa431ffe9dd3c37363bc38e075e93bc54fb16ce82c6a95cbdca3ced4f43108e"
+    },
+    "textures/mat-moss-normal.png": {
+      "bytes": 63160,
+      "sha256": "e0a6883a85110de730ce29f63a172c4283841681cc7d5a55935c610bc569c479"
+    },
+    "textures/mat-moss-rough.png": {
+      "bytes": 10995,
+      "sha256": "030aba64923538f2a2816e554be405f6a1726ac7e59d6fa4b65d1af5a59d96b8"
     },
     "scatter.json": {
       "bytes": 283420,

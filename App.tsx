@@ -34,10 +34,11 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Trophy, Skull, Swords, Info, Wallet } from 'lucide-react';
 import { soundManager, spatialMix } from './game/SoundManager';
 import { heroSkinById } from './game/heroData';
-import { socket, rejoinSession } from './socket';
+import { socket, clearRejoinSession } from './socket';
 import { PlayingViewGuard } from './WebGLFallback';
 
 import { Chat } from './components/Chat';
+import { predictRejection, shouldToast, TOAST_TEXT, ToastKind } from './game/toastPolicy';
 
 declare global {
   interface Window {
@@ -55,7 +56,7 @@ export default function App() {
     rating: { label: string; mmr: number; lp: number; mode?: string };
   } | null>(null);
   const [selectedHero, setSelectedHero] = useState<Hero | null>(null);
-  const lastDraftRef = useRef<{ role?: string; skinId?: string; enemyHeroId?: string }>({});
+  const lastDraftRef = useRef<{ role?: string; skinId?: string; raceId?: string; enemyHeroId?: string }>({});
   const [matchSummary, setMatchSummary] = useState<MatchSummary | null>(null);
   const [matchId, setMatchId] = useState(0);
   const endShownRef = React.useRef(false);
@@ -68,6 +69,10 @@ export default function App() {
   
   // Targeting State
   const [activeAbilityId, setActiveAbilityId] = useState<string | null>(null);
+  // D21: advisory rejection toasts (client prediction; server decides).
+  const [toasts, setToasts] = useState<{ id: number; kind: ToastKind }[]>([]);
+  const toastHist = useRef<Record<string, number>>({});
+  const toastId = useRef(0);
 
   // Ping State (G to aim, click map, pick type from the wheel)
   const [pingAimMode, setPingAimMode] = useState(false);
@@ -312,24 +317,15 @@ export default function App() {
 
   // Rejoin on transport drop (multiplayer only): the engine entity keeps
   // the old socket id server-side, so gameplay resumes from snapshots.
-  const awayRef = useRef(false);
+  // The singleton socket module owns disconnect/connect so view rerenders
+  // cannot lose the transport listener.
   useEffect(() => {
-    const onDisconnect = () => {
-      if (engine.multiplayer) awayRef.current = true;
+    const onRejoinFailed = () => {
+      clearRejoinSession();
+      handleExitToMenu();
     };
-    const onConnect = () => {
-      if (!awayRef.current || !engine.multiplayer) return;
-      awayRef.current = false;
-      const s = rejoinSession();
-      if (s) socket.emit('rejoin', s);
-    };
-    const onRejoinFailed = () => handleExitToMenu();
-    socket.on('disconnect', onDisconnect);
-    socket.on('connect', onConnect);
     socket.on('rejoin_failed', onRejoinFailed);
     return () => {
-      socket.off('disconnect', onDisconnect);
-      socket.off('connect', onConnect);
       socket.off('rejoin_failed', onRejoinFailed);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -409,6 +405,26 @@ export default function App() {
     }
   }, []);
 
+  // D21: advisory rejection prediction. Shows a deduped toast when the
+  // snapshot suggests the server will reject; NEVER blocks the attempt.
+  const pushToast = useCallback((kind: ToastKind, slotKey: string) => {
+    if (!shouldToast(toastHist.current, `${slotKey}:${kind}`, Date.now())) return;
+    const id = ++toastId.current;
+    setToasts((t) => [...t.slice(-2), { id, kind }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2000);
+  }, []);
+  const maybeToast = useCallback((key: string) => {
+    const me = engine.entities.get(engine.playerID);
+    const ab = (me?.abilities as any)?.[key];
+    if (!me || !ab) return;
+    const kind = predictRejection({
+      isDead: !!me.isDead, level: ab.level ?? 0, isSilenced: !!me.isSilenced,
+      lastUsed: ab.lastUsed ?? 0, effectiveCooldown: engine.cooldownOf(me, ab.data.cooldown),
+      mana: me.mana || 0, manaCost: ab.data.manaCost, now: Date.now(),
+    });
+    if (kind) pushToast(kind, key);
+  }, [pushToast]);
+
   const handleAbility = useCallback((key: string) => {
     if (activeAbilityId === key) {
       setActiveAbilityId(null);
@@ -418,20 +434,22 @@ export default function App() {
     // truthful now — E dashes are SKILLSHOT, self-AoE/shields are SELF).
     const me = engine.entities.get(engine.playerID);
     const ab = (me?.abilities as any)?.[key];
+    maybeToast(key);
     if (me && ab && ab.data.type === AbilityType.SELF) {
       castAt(key, me.pos.x, me.pos.y);
       return;
     }
     setAttackMoveMode(false);
     setActiveAbilityId(key);
-  }, [activeAbilityId, castAt]);
+  }, [activeAbilityId, castAt, maybeToast]);
 
   const handleCast = useCallback((x: number, y: number) => {
     if (activeAbilityId) {
+      maybeToast(activeAbilityId);
       castAt(activeAbilityId, x, y);
       setActiveAbilityId(null);
     }
-  }, [activeAbilityId, castAt]);
+  }, [activeAbilityId, castAt, maybeToast]);
 
   const handleAttackMove = useCallback((x: number, y: number) => {
     if (engine.multiplayer) {
@@ -842,13 +860,14 @@ export default function App() {
             }>
             <HeroSelect onBack={() => setGameState('menu')} onSelect={(draft) => {
               setSelectedHero(draft.hero);
-              lastDraftRef.current = { role: draft.role, skinId: draft.skinId, enemyHeroId: draft.enemyHero.id };
+              lastDraftRef.current = { role: draft.role, skinId: draft.skinId, raceId: draft.raceId, enemyHeroId: draft.enemyHero.id };
               engine.multiplayer = false;
               engine.playerID = 'player-1';
               engine.init(draft.hero.id, undefined, draft.enemyHero.id);
               const p = engine.entities.get('player-1');
               if (p) {
                 p.skinId = draft.skinId;
+                p.raceId = draft.raceId;
                 p.laneRole = draft.role;
               }
               setGameState('playing');
@@ -921,6 +940,17 @@ export default function App() {
               onCancelAttackMove={handleCancelAttackMove}
             />
             </React.Suspense>
+            {/* D21: advisory rejection toasts (client prediction only). */}
+            <div className="absolute top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center gap-2">
+              {toasts.map((t) => (
+                <div
+                  key={t.id}
+                  className="px-4 py-2 rounded-lg bg-slate-950/85 border border-red-500/50 text-red-300 text-sm font-bold shadow-xl animate-pulse"
+                >
+                  {TOAST_TEXT[t.kind]}
+                </div>
+              ))}
+            </div>
             <div className="absolute inset-0 z-10 pointer-events-none">
               <HUD
                 engine={engine}

@@ -7,9 +7,9 @@ import {
   B, S, CY, KN, TO, OC, DM,
 } from './Materials';
 import { CharacterRig } from './CharacterRig';
-import { useGLTF } from '@react-three/drei';
+import { useGLTF } from './components/three-compat/GLTF';
 import { heroSkinById } from './game/heroData';
-import { isSparkEnabled, loadSparkManifest, sparkModelFor } from './game/sparkAssets';
+import { isSparkEnabled, loadSparkManifest, sparkModelForRace, loadAppearanceManifest } from './game/sparkAssets';
 
 // GLB-driven units (Quaternius CC0 rigs) + procedural small beasts.
 // Visual scale matches the previous tuning; hitboxes stay engine-side.
@@ -309,14 +309,15 @@ function applyTint(hex: string, tint: [number, number, number] | null): string {
 // (WYSIWYG: the select screen shows exactly the in-match model).
 // Valkyrie uses the GLB rig; heroes without a GLB file yet use the same
 // class-based procedural body as the live game.
-// One manifest fetch per session (module-cached); default null = shipped model.
-function useSparkModel(heroId: string | undefined): string | null {
+// D28.2: race-aware model resolution. Fetches the appearances manifest once
+// per session (module-cached) and falls back to the legacy Spark resolver.
+function useSparkModel(heroId: string | undefined, raceId?: string | null): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     if (!isSparkEnabled()) return;
     let alive = true;
-    loadSparkManifest().then(async (m) => {
-      const resolved = sparkModelFor(heroId, m);
+    Promise.all([loadSparkManifest(), loadAppearanceManifest()]).then(async ([m, appearances]) => {
+      const resolved = sparkModelForRace(heroId, raceId ?? null, appearances, m);
       // Licensed files may be absent (public-only checkout, Stage D9):
       // verify before swapping, else a rejecting preload unmounts the
       // canvas (no error boundary above the rig).
@@ -342,13 +343,13 @@ function useSparkModel(heroId: string | undefined): string | null {
     return () => {
       alive = false;
     };
-  }, [heroId]);
+  }, [heroId, raceId]);
   return url;
 }
 
-export const ChampionModel: React.FC<{ entity: Entity; getCelebrate?: () => boolean }> = ({ entity, getCelebrate }) => {
+export const ChampionModel: React.FC<{ entity: Entity; getCelebrate?: () => boolean; raceId?: string | null }> = ({ entity, getCelebrate, raceId }) => {
   const skin = heroSkinById(entity.heroId ?? '', entity.skinId);
-  const sparkUrl = useSparkModel(entity.heroId);
+  const sparkUrl = useSparkModel(entity.heroId, raceId);
   if (isValkyrie(entity)) {
     // Spark override only when validated + opted in; otherwise shipped model.
     return (

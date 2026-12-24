@@ -164,3 +164,39 @@ export function loadScatterGltf(id: string): Promise<any> {
   }
   return gltfCache.get(id)!;
 }
+
+// ---------------------------------------------------------------- D27.4 model materials
+// Family materials (bark/leaf/stone/moss) with generator-painted albedo,
+// normal and roughness maps, shared across every instanced dressing part.
+const texLoader = new THREE.TextureLoader();
+const matTexCache = new Map<string, THREE.Texture>();
+const familyMatCache = new Map<string, THREE.Material>();
+
+export function modelFamilyMaterial(name: string | undefined): THREE.Material | null {
+  if (!name) return null;
+  const fam = name.startsWith('bark') ? 'bark'
+    : name.startsWith('leaf') ? 'leaf'
+    : name.startsWith('stone') ? 'stone'
+    : name.startsWith('moss') ? 'moss' : null;
+  if (!fam) return null;
+  if (familyMatCache.has(fam)) return familyMatCache.get(fam)!;
+  const tex = (kind: 'albedo' | 'normal' | 'rough') => {
+    const key = `${fam}-${kind}`;
+    if (!matTexCache.has(key)) {
+      const t = texLoader.load(`environment/textures/mat-${key}.png`);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.colorSpace = kind === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      matTexCache.set(key, t);
+    }
+    return matTexCache.get(key)!;
+  };
+  const m = new THREE.MeshStandardMaterial({
+    map: tex('albedo'),
+    normalMap: tex('normal'),
+    roughnessMap: tex('rough'),
+    roughness: 1,
+    metalness: 0,
+  });
+  familyMatCache.set(fam, m);
+  return m;
+}

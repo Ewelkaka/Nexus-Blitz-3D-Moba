@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GAME_CONFIG, Vector2D } from './game/types';
 import type { GameEngine } from './game/engine';
 import { G, PL, S, CY, grassMat, leafMat, barkMat, rockMat, merged, displaced, mulberry32, makeCanvas, heightToNormal, canvasTex, vcolMatte } from './Materials';
-import { useEnvironmentData, makeEnvTextures, envNormalQuat, loadScatterGltf, type EnvironmentData } from './environment';
+import { useEnvironmentData, makeEnvTextures, envNormalQuat, loadScatterGltf, modelFamilyMaterial, type EnvironmentData } from './environment';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { subscribeQuality, getEffectiveProfile } from './game/qualityProfiles';
 
@@ -527,6 +527,7 @@ function makeSplatMaterial(env: EnvironmentData): THREE.MeshStandardMaterial {
       'uniform sampler2D uLayerSand;',
       'uniform sampler2D uLayerMoss;',
       'varying vec3 vWorldPosEco;',
+      'vec2 rotEco(vec2 uv, float a) { float c = cos(a); float s = sin(a); return vec2(uv.x * c - uv.y * s, uv.x * s + uv.y * c); }',
       '',
       shader.fragmentShader,
     ].join('\n').replace(
@@ -535,11 +536,13 @@ function makeSplatMaterial(env: EnvironmentData): THREE.MeshStandardMaterial {
         'vec4 splatW = texture2D(map, vMapUv);',
         'float mossW = texture2D(uMossMap, vMapUv).r;',
         'vec2 duvEco = vWorldPosEco.xz / 140.0;',
-        'vec3 albEco = texture2D(uLayerGrass, duvEco).rgb * splatW.r',
-        '  + texture2D(uLayerDirt, duvEco).rgb * splatW.g',
-        '  + texture2D(uLayerRock, duvEco).rgb * splatW.b',
-        '  + texture2D(uLayerSand, duvEco).rgb * splatW.a',
-        '  + texture2D(uLayerMoss, duvEco).rgb * mossW;',
+        'float varEco = 0.92 + 0.08 * sin(vWorldPosEco.x * 0.013 + sin(vWorldPosEco.z * 0.017) * 2.0) + 0.04 * sin(vWorldPosEco.z * 0.031 + 1.3);',
+        'vec3 albEco = texture2D(uLayerGrass, rotEco(duvEco * 1.00, 0.0)).rgb * splatW.r',
+        '  + texture2D(uLayerDirt, rotEco(duvEco * 0.83, 0.6)).rgb * splatW.g',
+        '  + texture2D(uLayerRock, rotEco(duvEco * 1.17, 2.1)).rgb * splatW.b',
+        '  + texture2D(uLayerSand, rotEco(duvEco * 0.91, 3.9)).rgb * splatW.a',
+        '  + texture2D(uLayerMoss, rotEco(duvEco * 1.31, 5.2)).rgb * mossW;',
+        'albEco *= varEco;',
         'albEco /= max(splatW.r + splatW.g + splatW.b + splatW.a + mossW, 1e-4);',
         'diffuseColor.rgb = albEco;',
       ].join('\n'),
@@ -802,7 +805,9 @@ const InstancedPart: React.FC<{
 const ScatterCards: React.FC = () => {
   const env = useEnvironmentData();
   const items = useMemo(
-    () => (env?.scatter ?? []).filter((i) => i.c === 'bush' || i.c === 'flower' || i.c === 'fern' || i.c === 'root'),
+    () => (env?.scatter ?? []).filter(
+      (i) => i.c === 'tree' || i.c === 'rock' || i.c === 'bush' || i.c === 'flower' || i.c === 'fern' || i.c === 'root',
+    ),
     [env],
   );
   const ids = useMemo(() => Array.from(new Set(items.map((i) => i.asset))).sort(), [items]);
@@ -831,9 +836,10 @@ const ScatterCards: React.FC = () => {
       (gltf as any).scene.traverse((o: any) => {
         if (!o.isMesh) return;
         const g = o.geometry.clone().applyMatrix4(o.matrixWorld);
-        const list = byMaterial.get(o.material) ?? [];
+        const material = modelFamilyMaterial(o.material?.name) ?? o.material;
+        const list = byMaterial.get(material) ?? [];
         list.push(g.index ? g.toNonIndexed() : g);
-        byMaterial.set(o.material, list);
+        byMaterial.set(material, list);
       });
       for (const [material, geos] of byMaterial) {
         const geometry = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
@@ -844,7 +850,7 @@ const ScatterCards: React.FC = () => {
           envNormalQuat(env.sampleHeight, it.x, it.z, it.r),
           new THREE.Vector3(it.s, it.s, it.s),
         ));
-        out.push({ key: `${id}:${material.name || material.uuid}`, geometry, material, matrices, castShadow: mine[0].c === 'bush' });
+        out.push({ key: `${id}:${material.name || material.uuid}`, geometry, material, matrices, castShadow: mine[0].c === 'tree' || mine[0].c === 'rock' || mine[0].c === 'bush' });
       }
     }
     return out;
@@ -1063,7 +1069,7 @@ export const ArenaDetails: React.FC<{ engine: GameEngine }> = ({ engine }) => {
 
   return (
     <group ref={group}>
-      <NaturalEnvironment engine={engine} />
+      {!env?.scatter && <NaturalEnvironment engine={engine} />}
       <ScatterCards />
       {brazierX.map((x) =>
         brazierZ.map((z) => (

@@ -16,7 +16,7 @@ namespace AetherGame.PlayTests
 {
     public class EnvironmentCapturePlayTests
     {
-        private const string ShotDir = "D27_3_Screenshots";
+        private const string ShotDir = "D27_4_Screenshots";
 
         [UnityTest]
         public IEnumerator Capture_TerrainScreenshots()

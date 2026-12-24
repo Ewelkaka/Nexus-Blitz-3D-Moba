@@ -1,0 +1,71 @@
+[
+  {
+    "stage": "D27.4.1",
+    "engine": "three 0.183.2 (WebGL via swiftshader)",
+    "mode": "Chrome headless, software WebGL",
+    "tier": "LOW",
+    "scenario": "A-idle",
+    "label": "idle",
+    "windowMs": 61606,
+    "fps": 0.23,
+    "frameMs": {
+      "n": 14,
+      "mean": 4400.436,
+      "p50": 3999.8,
+      "p95": 5616.5,
+      "p99": 5616.5,
+      "max": 6383.1
+    },
+    "drawCallsPerFrame": 1719.4,
+    "trianglesPerFrame": 890628,
+    "texturesCreated": 980,
+    "programsCreated": 74,
+    "gpuMemory": "not available in browser (NOT VERIFIED)"
+  },
+  {
+    "stage": "D27.4.1",
+    "engine": "three 0.183.2 (WebGL via swiftshader)",
+    "mode": "Chrome headless, software WebGL",
+    "tier": "LOW",
+    "scenario": "B-camera",
+    "label": "camera-zoom",
+    "windowMs": 65046,
+    "fps": 0.17,
+    "frameMs": {
+      "n": 11,
+      "mean": 5913.264,
+      "p50": 6433.2,
+      "p95": 6633.2,
+      "p99": 6633.2,
+      "max": 6649.7
+    },
+    "drawCallsPerFrame": 5634.5,
+    "trianglesPerFrame": 3160406,
+    "texturesCreated": 1568,
+    "programsCreated": 74,
+    "gpuMemory": "not available in browser (NOT VERIFIED)"
+  },
+  {
+    "stage": "D27.4.1",
+    "engine": "three 0.183.2 (WebGL via swiftshader)",
+    "mode": "Chrome headless, software WebGL",
+    "tier": "LOW",
+    "scenario": "D-dense",
+    "label": "dense-closeup",
+    "windowMs": 62848,
+    "fps": 0.14,
+    "frameMs": {
+      "n": 9,
+      "mean": 6983.156,
+      "p50": 7916.3,
+      "p95": 7983,
+      "p99": 7983,
+      "max": 8133.1
+    },
+    "drawCallsPerFrame": 11716.7,
+    "trianglesPerFrame": 6499816,
+    "texturesCreated": 2156,
+    "programsCreated": 74,
+    "gpuMemory": "not available in browser (NOT VERIFIED)"
+  }
+]

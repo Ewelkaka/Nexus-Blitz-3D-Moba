@@ -306,7 +306,9 @@ namespace AetherGame
                 {
                     var mat = rend.sharedMaterials != null && i < rend.sharedMaterials.Length ? rend.sharedMaterials[i] : rend.sharedMaterial;
                     if (mat == null) continue;
-                    mat.enableInstancing = true;
+                    var family = FamilyMaterial(mat.name);
+                    if (family != null) mat = family;
+                    else mat.enableInstancing = true;
                     parts.Add((f.sharedMesh, i, mat, rel));
                 }
             }
@@ -333,6 +335,39 @@ namespace AetherGame
                 if (b.Category == cat) return true;
             }
             return false;
+        }
+
+        // D27.4: shared PBR-ish materials for the dressing models. Family is
+        // matched by material-name prefix (bark*, leaf*, stone*, moss*);
+        // albedo + normal maps come from the generator bundle
+        // (textures/mat-<family>-*.png, promoted to Resources/Env/materials).
+        private readonly Dictionary<string, Material> _familyMats = new Dictionary<string, Material>();
+
+        private Material FamilyMaterial(string matName)
+        {
+            if (string.IsNullOrEmpty(matName)) return null;
+            string fam = matName.StartsWith("bark") ? "bark"
+                : matName.StartsWith("leaf") ? "leaf"
+                : matName.StartsWith("stone") ? "stone"
+                : matName.StartsWith("moss") ? "moss" : null;
+            if (fam == null) return null;
+            if (_familyMats.TryGetValue(fam, out var cached)) return cached;
+            var alb = Resources.Load<Texture2D>($"Env/materials/mat-{fam}-albedo");
+            if (alb == null) return null;
+            var m = new Material(Shader.Find("Standard")) { color = Color.white };
+            m.mainTexture = alb;
+            var nrm = Resources.Load<Texture2D>($"Env/materials/mat-{fam}-normal");
+            if (nrm != null)
+            {
+                m.SetTexture("_BumpMap", nrm);
+                m.EnableKeyword("_NORMALMAP");
+                m.SetFloat("_BumpScale", 1f);
+            }
+            m.SetFloat("_Glossiness", fam == "leaf" || fam == "moss" ? 0.12f : 0.2f);
+            m.SetFloat("_Metallic", 0f);
+            m.enableInstancing = true;
+            _familyMats[fam] = m;
+            return m;
         }
 
         private void AddCardInstances(EnvironmentData.ScatterItem[] items, string cat, Mesh mesh, Color color,

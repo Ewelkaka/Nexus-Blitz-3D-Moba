@@ -1,0 +1,74 @@
+[
+  {
+    "stage": "D27.4.2",
+    "engine": "three 0.183.2 (Microsoft Edge, hardware WebGL)",
+    "mode": "Microsoft Edge headed, real GPU rendering",
+    "tier": "LOW",
+    "scenario": "A-idle",
+    "label": "idle",
+    "windowMs": 60317,
+    "fps": 3.25,
+    "frameMs": {
+      "n": 196,
+      "mean": 307.739,
+      "p50": 293.3,
+      "p95": 426.4,
+      "p99": 439.8,
+      "max": 506.5
+    },
+    "drawCallsPerFrame": 2131.9,
+    "trianglesPerFrame": 1692232,
+    "texturesCreated": 1003,
+    "programsCreated": 70,
+    "gpuMemory": "not available in browser (NOT VERIFIED)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GT 520 (0x00001040) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  {
+    "stage": "D27.4.2",
+    "engine": "three 0.183.2 (Microsoft Edge, hardware WebGL)",
+    "mode": "Microsoft Edge headed, real GPU rendering",
+    "tier": "LOW",
+    "scenario": "B-camera",
+    "label": "camera-zoom",
+    "windowMs": 60433,
+    "fps": 1.67,
+    "frameMs": {
+      "n": 101,
+      "mean": 598.347,
+      "p50": 519.9,
+      "p95": 986.4,
+      "p99": 1186.2,
+      "max": 1226.2
+    },
+    "drawCallsPerFrame": 5866.8,
+    "trianglesPerFrame": 4377787,
+    "texturesCreated": 1437,
+    "programsCreated": 71,
+    "gpuMemory": "not available in browser (NOT VERIFIED)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GT 520 (0x00001040) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  },
+  {
+    "stage": "D27.4.2",
+    "engine": "three 0.183.2 (Microsoft Edge, hardware WebGL)",
+    "mode": "Microsoft Edge headed, real GPU rendering",
+    "tier": "LOW",
+    "scenario": "D-dense",
+    "label": "dense-closeup",
+    "windowMs": 60692,
+    "fps": 1.1,
+    "frameMs": {
+      "n": 67,
+      "mean": 905.852,
+      "p50": 893,
+      "p95": 1066.3,
+      "p99": 1119.5,
+      "max": 1159.6
+    },
+    "drawCallsPerFrame": 11148,
+    "trianglesPerFrame": 7949725,
+    "texturesCreated": 2060,
+    "programsCreated": 71,
+    "gpuMemory": "not available in browser (NOT VERIFIED)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GT 520 (0x00001040) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+  }
+]

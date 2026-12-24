@@ -1,5 +1,6 @@
 import { HEROES } from './types';
 import { LaneRole, heroMeta, heroSkinById } from './heroData';
+import { normalizeRace } from './sparkAssets';
 
 // Pure draft state machine for Champion Select (no React, fully testable).
 // One lock never freezes the draft: every transition returns a new state,
@@ -25,6 +26,8 @@ export interface PendingPick {
   heroId: string;
   role: LaneRole;
   skinId: string;
+  /** D28.2 pilot: visual race variant only; never gameplay. Default 'human'. */
+  raceId: string;
 }
 
 export interface LockedPick extends PendingPick {
@@ -50,7 +53,7 @@ export const PRACTICE_DRAFT: DraftConfig = {
 
 export function defaultPending(heroId?: string): PendingPick {
   const id = heroId && HEROES.some((h) => h.id === heroId) ? heroId : HEROES[0].id;
-  return { heroId: id, role: heroMeta(id).preferredRole, skinId: 'default' };
+  return { heroId: id, role: heroMeta(id).preferredRole, skinId: 'default', raceId: 'human' };
 }
 
 export function createDraft(config: DraftConfig): DraftState {
@@ -86,7 +89,7 @@ export function setPendingHero(state: DraftState, heroId: string): DraftState {
   if (isComplete(state) || !isHeroAvailable(state, heroId)) return state;
   return {
     ...state,
-    pending: { heroId, role: heroMeta(heroId).preferredRole, skinId: 'default' },
+    pending: { heroId, role: heroMeta(heroId).preferredRole, skinId: 'default', raceId: 'human' },
   };
 }
 
@@ -99,6 +102,12 @@ export function setPendingSkin(state: DraftState, skinId: string): DraftState {
   if (isComplete(state)) return state;
   const skin = heroSkinById(state.pending.heroId, skinId);
   return { ...state, pending: { ...state.pending, skinId: skin.id } };
+}
+
+/** D28.2: visual race variant only (appearance); normalized, no gameplay effect. */
+export function setPendingRace(state: DraftState, raceId: string): DraftState {
+  if (isComplete(state)) return state;
+  return { ...state, pending: { ...state.pending, raceId: normalizeRace(raceId) } };
 }
 
 export function randomPendingHero(
@@ -157,6 +166,7 @@ export function autoPick(
     heroId,
     role: heroMeta(heroId).preferredRole,
     skinId: 'default',
+    raceId: 'human',
     slotIndex: idx,
     owner: 'ai',
     team: slot.team,
@@ -188,6 +198,7 @@ export interface DraftResult {
   heroId: string;
   role: LaneRole;
   skinId: string;
+  raceId: string;
   enemyHeroId: string;
 }
 
@@ -196,5 +207,5 @@ export function toPracticeResult(state: DraftState): DraftResult | null {
   const mine = state.locks.find((l) => l.owner === 'player');
   const foe = state.locks.find((l) => l.owner === 'ai');
   if (!mine || !foe) return null;
-  return { heroId: mine.heroId, role: mine.role, skinId: mine.skinId, enemyHeroId: foe.heroId };
+  return { heroId: mine.heroId, role: mine.role, skinId: mine.skinId, raceId: mine.raceId || 'human', enemyHeroId: foe.heroId };
 }

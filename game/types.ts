@@ -298,6 +298,8 @@ export interface Entity {
   type: EntityType;
   heroId?: string;
   skinId?: string;
+  /** D28.2 pilot: visual race variant of the hero (appearance only). */
+  raceId?: string;
   laneRole?: string;
   minionType?: MinionType;
   minionData?: MinionData;

@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState, useMemo, useSyncExternalStore } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { PerspectiveCamera, Html, MapControls, Sky, Stars } from '@react-three/drei';
+import { Html } from './components/three-compat/Html';
+import { MapControls } from './components/three-compat/Controls';
+import { Sky, Stars } from './components/three-compat/Environment';
+import { PerspectiveCamera } from './components/three-compat/PerspectiveCamera';
 import * as THREE from 'three';
 import { EffectComposer, Bloom, Noise } from '@react-three/postprocessing';
 import { BlendFunction } from 'postprocessing';
@@ -9,7 +12,7 @@ import { GameEngine } from './game/engine';
 import { Entity, EntityType, Team, GAME_CONFIG, HEROES, HeroClass, GameState, StatusEffectType } from './game/types';
 import { controls, CameraMode } from './game/controlSettings';
 import { DamageNumbers } from './DamageNumbers';
-import { WebGLGuard, WebGLFallbackScreen } from './WebGLFallback';
+import { WebGLFallbackScreen } from './WebGLFallback';
 import { MinionModel, MonsterModel, ChampionModel, isValkyrie, isTree, barAnchorY } from './UnitModels';
 import { InhibitorModel, TowerModel, NexusModel, TreeModel, RockModel } from './StructureModels';
 import { ArenaGround, ArenaDetails, MagicLights } from './Arena';
@@ -17,7 +20,8 @@ import { G, flashMat, shieldMat } from './Materials';
 import { HitSparks, HitRings, SlashArc, CastRing, BossWave, BossTell, AbilityFX, DeathPoof, LevelUpFX, RespawnFX, CombatFeedbackSync, knockbacks, heavyUntil, KNOCK_MS } from './CombatFX';
 import { PingMarkers } from './components/PingMarkers';
 import { WardMarkers } from './components/WardMarkers';
-import { subscribeQuality, getEffectiveProfile, getQualityState, setDetectedTier } from './game/qualityProfiles';
+import { canonicalAbility } from './game/abilityDefs';
+import { subscribeQuality, getEffectiveProfile, getQualityState, setDetectedTier, setWebGLRecoveryCap, TIER_ORDER } from './game/qualityProfiles';
 import { collectCaps, detectTier, TierMonitor } from './game/deviceTier';
 
 // Shared temp for health-bar visibility checks (single-threaded use only).
@@ -202,6 +206,28 @@ const LineIndicator = ({ origin, target, range, width = 40 }: any) => {
         </group>
     );
 }
+
+// D21: hawk E vaults AWAY from the cursor — mirror the line target so
+// the indicator shows the vault direction, not the click point.
+const hawkVaultTarget = (origin: { x: number; y: number }, cursor: { x: number; z: number }) => ({
+  x: 2 * origin.x - cursor.x,
+  y: 2,
+  z: 2 * origin.y - cursor.z,
+});
+
+// D21: targeted-AoE reticle — circle at the cursor clamped to the
+// ability range (display mirror of the castAt/server clamp; the server
+// stays the truth). Maps three.js x/z back to engine x/y.
+const rTargetPoint = (player: any, cursor: { x: number; z: number }) => {
+  const range = canonicalAbility(player.heroId, 'r').range;
+  const dx = cursor.x - player.pos.x;
+  const dz = cursor.z - player.pos.y;
+  const d = Math.hypot(dx, dz);
+  if (range > 0 && d > range) {
+    return { x: player.pos.x + (dx / d) * range, y: player.pos.y + (dz / d) * range };
+  }
+  return { x: cursor.x, y: cursor.z };
+};
 
 const CircleIndicator = ({ origin, radius, color = "#ef4444" }: any) => {
     const ref = useRef<THREE.Group>(null);
@@ -590,6 +616,7 @@ const EntityMesh = ({ entity, engine }: { entity: Entity; engine: GameEngine }) 
             <React.Suspense fallback={null}>
               <ChampionModel
                 entity={entity}
+                raceId={entity.raceId}
                 getCelebrate={() =>
                   !entity.isDead &&
                   (engine.gameState === GameState.VICTORY || engine.gameState === GameState.DEFEAT) &&
@@ -652,7 +679,7 @@ const EntityMesh = ({ entity, engine }: { entity: Entity; engine: GameEngine }) 
           <div 
             ref={healthBarRef}
             className={`h-full transition-all duration-75 absolute left-0 top-0 ${
-              entity.team === Team.BLUE ? 'bg-green-500' : 
+              entity.team === Team.BLUE ? 'bg-cyan-400' : 
               entity.team === Team.RED ? 'bg-red-500' : 'bg-yellow-500'
             }`}
             style={{ width: '100%' }}
@@ -1075,19 +1102,22 @@ const GameScene = ({ engine, activeAbilityId, onCast, onCancel, onLockChange, pi
             onCancelAttackMove();
             return;
         }
+        const me = engine.entities.get(engine.playerID);
+        const clickedEnemy = me && Array.from(engine.entities.values())
+          .filter((other) => other.team !== me.team && !other.isDead && other.type !== EntityType.TERRAIN)
+          .find((other) => Math.hypot(other.pos.x - e.point.x, other.pos.y - e.point.z) <= other.radius + 10);
         // With click-to-move off, right-click only attacks, never moves.
-        if (!controls.clickMove) {
-          const me = engine.entities.get(engine.playerID);
-          let enemy = false;
-          if (me) {
-            for (const o of engine.entities.values()) {
-              if (o.team !== me.team && !o.isDead) {
-                const d = Math.hypot(o.pos.x - e.point.x, o.pos.y - e.point.z);
-                if (d <= o.radius + 10) { enemy = true; break; }
-              }
-            }
+        if (!controls.clickMove && !clickedEnemy) return;
+        if (clickedEnemy && me && Math.hypot(clickedEnemy.pos.x - me.pos.x, clickedEnemy.pos.y - me.pos.y)
+          <= me.attackRange + clickedEnemy.radius) {
+          if (engine.multiplayer) {
+            import('./socket').then(({ socket }) => socket.emit('game_input', {
+              type: 'ATTACK', data: { targetId: clickedEnemy.id },
+            }));
+          } else {
+            engine.handleInput('ATTACK', { targetId: clickedEnemy.id });
           }
-          if (!enemy) return;
+          return;
         }
         if (engine.multiplayer) {
           engine.targetMovePos = { x: e.point.x, y: e.point.z };
@@ -1173,7 +1203,7 @@ const GameScene = ({ engine, activeAbilityId, onCast, onCancel, onLockChange, pi
       {/* Fog of War */}
       <FogOfWar entities={Array.from(engine.entities.values())} />
 
-      {/* Indicators */}
+      {/* Indicators (D21: honest per-hero geometry from observed SSOT). */}
       {activeAbilityId && player && (
           <>
             {activeAbilityId === 'q' && (
@@ -1182,11 +1212,26 @@ const GameScene = ({ engine, activeAbilityId, onCast, onCancel, onLockChange, pi
             {activeAbilityId === 'w' && (
                 <CircleIndicator origin={player.pos} radius={player.radius * 2} color="#60a5fa" />
             )}
-            {activeAbilityId === 'e' && (
+            {activeAbilityId === 'e' && player.heroId !== 'hawk' && (
                 <LineIndicator origin={player.pos} target={mouseWorldPosRef.current} range={200} width={30} />
             )}
-            {activeAbilityId === 'r' && (
-                <CircleIndicator origin={player.pos} radius={300} color="#ef4444" />
+            {activeAbilityId === 'e' && player.heroId === 'hawk' && (
+                <LineIndicator
+                  origin={player.pos}
+                  target={hawkVaultTarget(player.pos, mouseWorldPosRef.current)}
+                  range={200}
+                  width={30}
+                />
+            )}
+            {(activeAbilityId === 'r' && (player.heroId === 'ignis' || player.heroId === 'hawk')) && (
+                <CircleIndicator
+                  origin={rTargetPoint(player, mouseWorldPosRef.current)}
+                  radius={canonicalAbility(player.heroId, 'r').aoeRadius ?? 300}
+                  color="#ef4444"
+                />
+            )}
+            {activeAbilityId === 'r' && player.heroId === 'shadow' && (
+                <LineIndicator origin={player.pos} target={mouseWorldPosRef.current} range={400} width={30} />
             )}
           </>
       )}
@@ -1225,7 +1270,24 @@ const GameScene = ({ engine, activeAbilityId, onCast, onCancel, onLockChange, pi
 
 export const GameCanvas: React.FC<GameCanvasProps> = ({ engine, activeAbilityId, onCast, onCancel, onLockChange, pingAim, onPingAim, onCancelPing, attackMoveMode, onAttackMove, onCancelAttackMove }) => {
   const [contextLost, setContextLost] = useState(false);
+  const recoveryAttempted = useRef(false);
   const quality = useSyncExternalStore(subscribeQuality, getEffectiveProfile);
+
+  const handleContextLost = (event: Event) => {
+    event.preventDefault();
+    const index = TIER_ORDER.indexOf(quality.tier);
+    setWebGLRecoveryCap(TIER_ORDER[Math.max(0, index - 1)]);
+    setContextLost(true);
+  };
+
+  useEffect(() => {
+    if (!contextLost || recoveryAttempted.current) return;
+    recoveryAttempted.current = true;
+    // Let the browser release the lost context, then recreate the Canvas once
+    // at the lower recovery profile. A repeated failure remains user-visible.
+    const timer = window.setTimeout(() => setContextLost(false), 750);
+    return () => window.clearTimeout(timer);
+  }, [contextLost]);
 
   // Async GPU death (context lost after mount) bypasses detection and error
   // boundaries, so handle it explicitly instead of showing a black canvas.
@@ -1241,19 +1303,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine, activeAbilityId,
 
   return (
     <div className="w-full h-full bg-slate-950 relative z-0 overflow-hidden">
-      <WebGLGuard>
-      <Canvas shadows={quality.shadowMapSize > 0} dpr={[1, quality.pixelRatioCap]} gl={{ antialias: quality.antialias, preserveDrawingBuffer: true }} onCreated={({ gl }) => {
-        gl.domElement.addEventListener('webglcontextlost', (e) => {
-          e.preventDefault();
-          setContextLost(true);
-        });
+      <Canvas shadows={quality.shadowMapSize > 0} dpr={[1, quality.pixelRatioCap]} gl={{ antialias: quality.antialias }} onCreated={({ gl }) => {
+        gl.domElement.addEventListener('webglcontextlost', handleContextLost);
         // AUTO-mode hardware detection (no-op under manual selection).
         try {
           const caps = collectCaps(gl.getContext(), navigator, window.innerWidth);
           setDetectedTier(detectTier(caps));
         } catch { /* keep default tier */ }
       }}>
-        <PerspectiveCamera makeDefault position={[0, 420, 420]} fov={70} />
+      <PerspectiveCamera makeDefault position={[0, 420, 420]} fov={70} />
         <EnvRig />
         <QualityGovernor />
         <GameScene engine={engine} activeAbilityId={activeAbilityId} onCast={onCast} onCancel={onCancel} onLockChange={onLockChange} pingAim={pingAim} onPingAim={onPingAim} onCancelPing={onCancelPing} attackMoveMode={attackMoveMode} onAttackMove={onAttackMove} onCancelAttackMove={onCancelAttackMove} />
@@ -1270,7 +1328,6 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ engine, activeAbilityId,
         </EffectComposer>
         )}
       </Canvas>
-      </WebGLGuard>
     </div>
   );
 };

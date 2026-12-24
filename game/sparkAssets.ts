@@ -68,3 +68,88 @@ export function sparkModelFor(heroId: string | undefined, manifest: SparkManifes
   );
   return hit ? `/${hit.path}` : null;
 }
+
+// ---------------------------------------------------------------- D28.2 appearance pipeline
+// Hero + Race = Character Appearance. Pure resolver over the appearances
+// manifest (public/assets/spark/manifest/appearances.json): a validated
+// (heroId, raceId) slot wins; anything else falls back to the hero's human
+// appearance, then to no override (shipped fallback model). Race never
+// changes heroId, abilities, stats or hitboxes — it only selects a GLB.
+
+export type RaceId = 'human' | 'elf' | 'dwarf' | 'orc' | 'astral';
+export const RACE_IDS: RaceId[] = ['human', 'elf', 'dwarf', 'orc', 'astral'];
+
+export interface AppearanceEntry {
+  appearanceId: string;
+  heroId: string;
+  raceId: string;
+  status: 'validated' | 'partial' | 'planned' | 'invalid' | 'unverified';
+  glb: string | null;
+  rigId: string;
+  animationSetId: string;
+  materialSetId: string;
+  requiredTextures: number;
+  checksum: string | null;
+}
+
+export interface AppearanceManifest {
+  schemaVersion: number;
+  format: string;
+  races: string[];
+  appearances: AppearanceEntry[];
+}
+
+export function normalizeRace(raceId: string | null | undefined): RaceId {
+  return raceId && (RACE_IDS as string[]).includes(raceId) ? (raceId as RaceId) : 'human';
+}
+
+export function resolveAppearance(
+  heroId: string | undefined,
+  raceId: string | null | undefined,
+  manifest: AppearanceManifest | null,
+): AppearanceEntry | null {
+  if (!heroId || !manifest || !Array.isArray(manifest.appearances)) return null;
+  const race = normalizeRace(raceId);
+  const exact = manifest.appearances.find(
+    (a) => a.heroId === heroId && a.raceId === race && a.status === 'validated' && a.glb,
+  );
+  if (exact) return exact;
+  return (
+    manifest.appearances.find(
+      (a) => a.heroId === heroId && a.raceId === 'human' && a.status === 'validated' && a.glb,
+    ) ?? null
+  );
+}
+
+export function sparkModelForRace(
+  heroId: string | undefined,
+  raceId: string | null | undefined,
+  appearances: AppearanceManifest | null,
+  sparkManifest: SparkManifest | null,
+): string | null {
+  if (!isSparkEnabled()) return null;
+  const app = resolveAppearance(heroId, raceId, appearances);
+  if (app?.glb) return `/${app.glb}`;
+  return sparkModelFor(heroId, sparkManifest);
+}
+
+let appearancesCache: AppearanceManifest | Promise<AppearanceManifest | null> | null = null;
+
+export function loadAppearanceManifest(): Promise<AppearanceManifest | null> {
+  if (appearancesCache && !(appearancesCache instanceof Promise)) return Promise.resolve(appearancesCache);
+  if (appearancesCache instanceof Promise) return appearancesCache;
+  const job = (async (): Promise<AppearanceManifest | null> => {
+    try {
+      const res = await fetch('/assets/spark/manifest/appearances.json', { cache: 'no-cache' });
+      if (!res.ok) return null;
+      const data = (await res.json()) as AppearanceManifest;
+      if (!data || !Array.isArray(data.appearances)) return null;
+      appearancesCache = data;
+      return data;
+    } catch {
+      return null;
+    }
+  })();
+  appearancesCache = job;
+  return job.then((v) => { if (v === null) appearancesCache = null; return v; });
+}

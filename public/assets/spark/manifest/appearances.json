@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "format": "aether-appearances",
+  "note": "D28.3: all five Valkyrie race variants are validated GLBs derived from valkyrie-v2 (shared rig/animations; human is the original file).",
+  "races": [
+    "human",
+    "elf",
+    "dwarf",
+    "orc",
+    "astral"
+  ],
+  "appearances": [
+    {
+      "appearanceId": "valkyrie-human",
+      "heroId": "valkyrie",
+      "raceId": "human",
+      "status": "validated",
+      "glb": "assets/spark/imported/valkyrie-v2.glb",
+      "rigId": "valkyrie-rfa-v1",
+      "animationSetId": "valkyrie-combat-v1",
+      "materialSetId": "valkyrie-rfa-v1",
+      "requiredTextures": 18,
+      "checksum": "sha256:bc5e2d70a574f21abc5603c18cebe00231776a4deb4e1fe3a3a7bfd14e53e97a"
+    },
+    {
+      "appearanceId": "valkyrie-elf",
+      "heroId": "valkyrie",
+      "raceId": "elf",
+      "status": "validated",
+      "glb": "assets/spark/imported/valkyrie-elf.glb",
+      "rigId": "valkyrie-rfa-v1",
+      "animationSetId": "valkyrie-combat-v1",
+      "materialSetId": "valkyrie-elf-v1",
+      "requiredTextures": 18,
+      "checksum": "sha256:482bc9b8743db7bb433e96c17f6bf951de56b65e21329e0d16c913fce17c6359",
+      "externalTextures": "textures/valkyrie/"
+    },
+    {
+      "appearanceId": "valkyrie-dwarf",
+      "heroId": "valkyrie",
+      "raceId": "dwarf",
+      "status": "validated",
+      "glb": "assets/spark/imported/valkyrie-dwarf.glb",
+      "rigId": "valkyrie-rfa-v1",
+      "animationSetId": "valkyrie-combat-v1",
+      "materialSetId": "valkyrie-dwarf-v1",
+      "requiredTextures": 18,
+      "checksum": "sha256:ae3fc523d77146d31baeee0d920de2f7fa47077b2b02268f10a7dfdac13aae32",
+      "externalTextures": "textures/valkyrie/"
+    },
+    {
+      "appearanceId": "valkyrie-orc",
+      "heroId": "valkyrie",
+      "raceId": "orc",
+      "status": "validated",
+      "glb": "assets/spark/imported/valkyrie-orc.glb",
+      "rigId": "valkyrie-rfa-v1",
+      "animationSetId": "valkyrie-combat-v1",
+      "materialSetId": "valkyrie-orc-v1",
+      "requiredTextures": 18,
+      "checksum": "sha256:40c5891c272c25c801f001f295a9016c475f914a2bf07ad14c05910a2f3ad0fa",
+      "externalTextures": "textures/valkyrie/"
+    },
+    {
+      "appearanceId": "valkyrie-astral",
+      "heroId": "valkyrie",
+      "raceId": "astral",
+      "status": "validated",
+      "glb": "assets/spark/imported/valkyrie-astral.glb",
+      "rigId": "valkyrie-rfa-v1",
+      "animationSetId": "valkyrie-combat-v1",
+      "materialSetId": "valkyrie-astral-v1",
+      "requiredTextures": 18,
+      "checksum": "sha256:631288f770e69556f0e0f4eec00beb7f5fef4ff8c04e2965030988fb645ba908",
+      "externalTextures": "textures/valkyrie/"
+    }
+  ]
+}

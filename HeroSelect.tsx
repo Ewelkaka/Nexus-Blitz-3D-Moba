@@ -1,15 +1,16 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
+import { OrbitControls } from './components/three-compat/Controls';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { HEROES, Hero, Entity, EntityType, Team, HeroClass } from './game/types';
 import { getHeroAbilities, ROLES, LaneRole, heroMeta, heroSkins, heroSkinById } from './game/heroData';
 import {
   PRACTICE_DRAFT, createDraft, currentSlotIndex, isComplete, isHeroAvailable,
-  setPendingHero, setPendingRole, setPendingSkin, randomPendingHero,
+  setPendingHero, setPendingRole, setPendingSkin, setPendingRace, randomPendingHero,
   canLock, lockPending, autoPick, canUndo, undoLastLock, toPracticeResult,
 } from './game/draft';
+import { RACE_IDS, normalizeRace } from './game/sparkAssets';
 import { ChampionModel } from './UnitModels';
 import { WebGLGuard } from './WebGLFallback';
 import { motion, AnimatePresence } from 'motion/react';
@@ -22,6 +23,7 @@ export interface DraftPick {
   hero: Hero;
   role: LaneRole;
   skinId: string;
+  raceId: string;
   enemyHero: Hero;
 }
 
@@ -81,13 +83,14 @@ const SelectEnvRig: React.FC = () => {
   return null;
 };
 
-const HeroPreview3D: React.FC<{ hero: Hero; skinId: string }> = ({ hero, skinId }) => {
+const HeroPreview3D: React.FC<{ hero: Hero; skinId: string; raceId?: string | null }> = ({ hero, skinId, raceId }) => {
   const frame = hero.id === 'valkyrie' ? 1 : 0.55;
   const entity = useMemo(() => ({
     id: 'draft-preview',
     type: EntityType.CHAMPION,
     heroId: hero.id,
     skinId,
+    raceId: normalizeRace(raceId),
     team: Team.BLUE,
     pos: { x: 0, y: 0 },
     radius: 25,
@@ -98,7 +101,7 @@ const HeroPreview3D: React.FC<{ hero: Hero; skinId: string }> = ({ hero, skinId 
     isCasting: false,
     isStunned: false,
     lastAttackTime: 0,
-  } as unknown as Entity), [hero.id, skinId]);
+  } as unknown as Entity), [hero.id, skinId, raceId]);
 
   return (
     <div className="relative w-full h-full">
@@ -132,7 +135,7 @@ const HeroPreview3D: React.FC<{ hero: Hero; skinId: string }> = ({ hero, skinId 
           </group>
           <Suspense fallback={null}>
             <group key={hero.id}>
-              <ChampionModel entity={entity} />
+              <ChampionModel entity={entity} raceId={raceId} />
             </group>
           </Suspense>
           <OrbitControls
@@ -244,7 +247,7 @@ export const HeroSelect: React.FC<HeroSelectProps> = ({ onSelect, onBack }) => {
     setStarting(true);
     setStartError(null);
     try {
-      onSelect({ hero, role: res.role, skinId: res.skinId, enemyHero: foe });
+      onSelect({ hero, role: res.role, skinId: res.skinId, raceId: res.raceId ?? 'human', enemyHero: foe });
     } catch {
       // Never brick the screen: a failed handoff returns to reveal, armed.
       setStarting(false);
@@ -452,7 +455,7 @@ export const HeroSelect: React.FC<HeroSelectProps> = ({ onSelect, onBack }) => {
                   transition={{ duration: 0.25 }}
                   className="absolute inset-0"
                 >
-                  <HeroPreview3D hero={selectedHero} skinId={skin.id} />
+                  <HeroPreview3D hero={selectedHero} skinId={skin.id} raceId={draft.pending.raceId} />
                 </motion.div>
               </AnimatePresence>
               <div className="absolute top-4 left-1/2 -translate-x-1/2 text-center pointer-events-none">
@@ -608,6 +611,28 @@ export const HeroSelect: React.FC<HeroSelectProps> = ({ onSelect, onBack }) => {
               })}
             </div>
             <div className="mt-2 text-[11px] text-slate-500">{skin.description}</div>
+          </div>
+          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl px-4 py-3">
+            <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">Race (appearance)</div>
+            <div className="flex gap-2 flex-wrap">
+              {RACE_IDS.map((r) => {
+                const active = normalizeRace(draft.pending.raceId) === r;
+                const label = { human: 'Ludzie', elf: 'Elfy', dwarf: 'Krasnoludy', orc: 'Orkowie', astral: 'Astralni' }[r];
+                return (
+                  <button
+                    key={r}
+                    onClick={() => isPlayerTurn && setDraft((d) => setPendingRace(d, r))}
+                    disabled={!isPlayerTurn}
+                    title={`Rasa: ${label} (tylko wygląd)`}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold transition-all
+                      ${active ? 'border-cyan-500 bg-cyan-500/15 text-cyan-200' : 'border-slate-700 bg-slate-800/50 text-slate-400 hover:text-slate-200'} disabled:opacity-50 disabled:cursor-not-allowed`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-2 text-[11px] text-slate-500">Wygląd nie zmienia umiejętności ani statystyk. Warianty poza Ludźmi pojawią się wraz z modelami (D28.3+); podgląd pokazuje model bazowy.</div>
           </div>
         </div>
       )}

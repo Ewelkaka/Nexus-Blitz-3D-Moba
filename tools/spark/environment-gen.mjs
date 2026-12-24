@@ -396,6 +396,95 @@ export function buildLayerTexture(name) {
   return encodePngRGB(S, S, px);
 }
 
+// ---------------------------------------------------------------- model material textures (D27.4)
+// Four tileable material families shared by the dressing models:
+// albedo + tangent-space normal (from a height field) + roughness.
+// Same files feed Unity (Standard) and three.js (MeshStandardMaterial);
+// family matching is by material-name prefix (bark*, leaf*, stone*, moss*).
+
+export const MODEL_MATERIAL_FAMILIES = ['bark', 'leaf', 'stone', 'moss'];
+const MAT_TEX_SIZE = 256;
+
+function paintMaterialPixels(family) {
+  const S = MAT_TEX_SIZE;
+  const albedo = Buffer.alloc(S * S * 3);
+  const height = new Float32Array(S * S);
+  const rough = Buffer.alloc(S * S * 3);
+  for (let y = 0; y < S; y++) {
+    const v = y / S;
+    for (let x = 0; x < S; x++) {
+      const u = x / S;
+      const i = y * S + x;
+      let rgb; let hgt; let rgh;
+      if (family === 'bark') {
+        const grain = tileNoise(u * 1.0, v * 1.0, 6, 11) * 0.5 + tileNoise(u, v, 18, 12) * 0.5;
+        const streak = tileNoise(u * 1.0, v * 0.25, 10, 13); // stretched vertically
+        rgb = mix3([58, 42, 30], [104, 78, 52], grain * 0.7 + streak * 0.3);
+        hgt = 0.35 + 0.65 * (grain * 0.6 + streak * 0.4);
+        rgh = 0.82 + 0.12 * grain;
+      } else if (family === 'leaf') {
+        const n = tileFbm(u, v, 7, 21);
+        const vein = Math.abs(tileNoise(u, v, 9, 22) - 0.5);
+        const veinK = 1 - smoothstep(0.0, 0.06, vein);
+        rgb = mix3([36, 74, 44], [74, 118, 66], n);
+        rgb = mix3(rgb, [110, 150, 96], veinK * 0.5);
+        hgt = 0.4 + 0.4 * n + 0.2 * veinK;
+        rgh = 0.66 + 0.14 * n;
+      } else if (family === 'stone') {
+        const n = tileFbm(u, v, 9, 31);
+        const crack = Math.abs(tileNoise(u, v, 5, 32) - 0.5);
+        const crackK = 1 - smoothstep(0.0, 0.05, crack);
+        rgb = mix3([86, 91, 102], [128, 133, 143], n);
+        rgb = mix3(rgb, [48, 50, 58], crackK * 0.8);
+        hgt = 0.45 + 0.35 * n - 0.3 * crackK;
+        rgh = 0.8 + 0.1 * n;
+      } else {
+        const n = tileFbm(u, v, 8, 41);
+        rgb = mix3([40, 62, 36], [62, 96, 54], n);
+        hgt = 0.35 + 0.65 * n;
+        rgh = 0.9 + 0.08 * n;
+      }
+      albedo[i * 3] = Math.max(0, Math.min(255, Math.round(rgb[0])));
+      albedo[i * 3 + 1] = Math.max(0, Math.min(255, Math.round(rgb[1])));
+      albedo[i * 3 + 2] = Math.max(0, Math.min(255, Math.round(rgb[2])));
+      height[i] = hgt;
+      const r255 = Math.round(rgh * 255);
+      rough[i * 3] = rough[i * 3 + 1] = rough[i * 3 + 2] = r255;
+    }
+  }
+  return { albedo, height, rough };
+}
+
+function normalFromHeight(heights) {
+  const S = MAT_TEX_SIZE;
+  const out = Buffer.alloc(S * S * 3);
+  const at = (x, y) => heights[((y + S) % S) * S + ((x + S) % S)];
+  const strength = 2.4;
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const dx = (at(x - 1, y) - at(x + 1, y)) * strength;
+      const dy = (at(x, y - 1) - at(x, y + 1)) * strength;
+      const len = Math.hypot(dx, dy, 1) || 1;
+      const i = (y * S + x) * 3;
+      out[i] = Math.round((dx / len * 0.5 + 0.5) * 255);
+      out[i + 1] = Math.round((dy / len * 0.5 + 0.5) * 255);
+      out[i + 2] = Math.round((1 / len * 0.5 + 0.5) * 255);
+    }
+  }
+  return out;
+}
+
+export function buildModelMaterialTextures() {
+  const out = {};
+  for (const family of MODEL_MATERIAL_FAMILIES) {
+    const { albedo, height, rough } = paintMaterialPixels(family);
+    out[`mat-${family}-albedo.png`] = encodePngRGB(MAT_TEX_SIZE, MAT_TEX_SIZE, albedo);
+    out[`mat-${family}-normal.png`] = encodePngRGB(MAT_TEX_SIZE, MAT_TEX_SIZE, normalFromHeight(height));
+    out[`mat-${family}-rough.png`] = encodePngRGB(MAT_TEX_SIZE, MAT_TEX_SIZE, rough);
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- build
 
 function uvStatsForModel(model) {
@@ -502,6 +591,18 @@ export function buildEnvironment(outDir) {
     register(rel, buildLayerTexture(name));
     layerTextureInfos.push({ name, path: rel, width: LAYER_TEXTURE_SIZE, height: LAYER_TEXTURE_SIZE, colorSpace: 'sRGB albedo, tileable' });
   }
+  const materialTextureInfos = [];
+  const matTex = buildModelMaterialTextures();
+  for (const family of MODEL_MATERIAL_FAMILIES) {
+    const entry = { family };
+    for (const kind of ['albedo', 'normal', 'rough']) {
+      const file = `mat-${family}-${kind}.png`;
+      const rel = `textures/${file}`;
+      register(rel, matTex[file]);
+      entry[kind] = rel;
+    }
+    materialTextureInfos.push(entry);
+  }
 
   // Scatter.
   const scatter = generateScatter(ENV_SEED);
@@ -531,6 +632,7 @@ export function buildEnvironment(outDir) {
       usage: 'combined weights (RGBA + moss) must sum to 1 per texel (validator-enforced)',
     },
     layerTextures: layerTextureInfos,
+    materialTextures: materialTextureInfos,
     models: modelInfos,
     scatter: {
       path: 'scatter.json',

@@ -1,0 +1,157 @@
+[
+  {
+    "stage": "D27.4.1",
+    "engine": "three 0.183.2 (WebGL via swiftshader)",
+    "mode": "Chrome headless, software WebGL",
+    "tier": "LOW",
+    "scenario": "A-idle",
+    "label": "idle",
+    "windowMs": 61606,
+    "fps": 0.23,
+    "frameMs": {
+      "n": 14,
+      "mean": 4400.436,
+      "p50": 3999.8,
+      "p95": 5616.5,
+      "p99": 5616.5,
+      "max": 6383.1
+    },
+    "drawCallsPerFrame": 1719.4,
+    "trianglesPerFrame": 890628,
+    "texturesCreated": 980,
+    "programsCreated": 74,
+    "gpuMemory": "not available in browser (NOT VERIFIED)"
+  },
+  {
+    "stage": "D27.4.1",
+    "engine": "three 0.183.2 (WebGL via swiftshader)",
+    "mode": "Chrome headless, software WebGL",
+    "tier": "LOW",
+    "scenario": "B-camera",
+    "label": "camera-zoom",
+    "windowMs": 65046,
+    "fps": 0.17,
+    "frameMs": {
+      "n": 11,
+      "mean": 5913.264,
+      "p50": 6433.2,
+      "p95": 6633.2,
+      "p99": 6633.2,
+      "max": 6649.7
+    },
+    "drawCallsPerFrame": 5634.5,
+    "trianglesPerFrame": 3160406,
+    "texturesCreated": 1568,
+    "programsCreated": 74,
+    "gpuMemory": "not available in browser (NOT VERIFIED)"
+  },
+  {
+    "stage": "D27.4.1",
+    "engine": "three 0.183.2 (WebGL via swiftshader)",
+    "mode": "Chrome headless, software WebGL",
+    "tier": "LOW",
+    "scenario": "D-dense",
+    "label": "dense-closeup",
+    "windowMs": 62848,
+    "fps": 0.14,
+    "frameMs": {
+      "n": 9,
+      "mean": 6983.156,
+      "p50": 7916.3,
+      "p95": 7983,
+      "p99": 7983,
+      "max": 8133.1
+    },
+    "drawCallsPerFrame": 11716.7,
+    "trianglesPerFrame": 6499816,
+    "texturesCreated": 2156,
+    "programsCreated": 74,
+    "gpuMemory": "not available in browser (NOT VERIFIED)"
+  },
+  {
+    "stage": "D27.4.1",
+    "engine": "three 0.183.2 (WebGL via swiftshader)",
+    "mode": "Chrome headless, software WebGL",
+    "tier": "HIGH",
+    "scenario": "A-idle",
+    "label": "idle",
+    "windowMs": 67044,
+    "fps": 0.18,
+    "frameMs": {
+      "n": 12,
+      "mean": 5586.975,
+      "p50": 5633,
+      "p95": 7316.5,
+      "p99": 7316.5,
+      "max": 8732.9
+    },
+    "drawCallsPerFrame": 1690.3,
+    "trianglesPerFrame": 792289,
+    "texturesCreated": 832,
+    "programsCreated": 71,
+    "gpuMemory": "not available in browser (NOT VERIFIED)"
+  },
+  {
+    "stage": "D27.4.1",
+    "engine": "three 0.183.2 (WebGL via swiftshader)",
+    "mode": "Chrome headless, software WebGL",
+    "tier": "HIGH",
+    "scenario": "B-camera",
+    "label": "camera-zoom",
+    "windowMs": 73145,
+    "fps": 0.1,
+    "frameMs": {
+      "n": 7,
+      "mean": 10449.271,
+      "p50": 12582.9,
+      "p95": 13066.1,
+      "p99": 13066.1,
+      "max": 13332.8
+    },
+    "drawCallsPerFrame": 10283.9,
+    "trianglesPerFrame": 5089513,
+    "texturesCreated": 1586,
+    "programsCreated": 78,
+    "gpuMemory": "not available in browser (NOT VERIFIED)"
+  },
+  {
+    "stage": "D27.4.1",
+    "engine": "three 0.183.2 (WebGL via swiftshader)",
+    "mode": "Chrome headless, software WebGL",
+    "tier": "HIGH",
+    "scenario": "D-dense",
+    "label": "dense-closeup",
+    "windowMs": 62585,
+    "fps": 0.08,
+    "frameMs": {
+      "n": 5,
+      "mean": 12517,
+      "p50": 15199.4,
+      "p95": 16016,
+      "p99": 16016,
+      "max": 16382.7
+    },
+    "drawCallsPerFrame": 27637.6,
+    "trianglesPerFrame": 14177373,
+    "texturesCreated": 2468,
+    "programsCreated": 78,
+    "gpuMemory": "not available in browser (NOT VERIFIED)"
+  },
+  {
+    "stage": "D27.4.1",
+    "tier": "HIGH",
+    "scenario": "E-long-session",
+    "label": "long-session-5min",
+    "windowMs": 300000,
+    "fpsPerMinute": [
+      0.07,
+      0.06,
+      0.06,
+      0.06,
+      0.05
+    ],
+    "heapStartMB": 144.2,
+    "heapEndMB": 229,
+    "gpuMemory": "not available in browser (NOT VERIFIED)"
+  }
+]

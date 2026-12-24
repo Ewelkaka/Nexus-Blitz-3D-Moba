@@ -48,19 +48,33 @@ Shader "Aether/TerrainSplat"
             float3 worldPos;
         };
 
+        // Per-layer UV rotation helper (declared at file scope: HLSL has no
+        // nested functions).
+        float2 rotUv(float2 uv, float a)
+        {
+            float c = cos(a); float s = sin(a);
+            return float2(uv.x * c - uv.y * s, uv.x * s + uv.y * c);
+        }
+
         void surf(Input IN, inout SurfaceOutputStandard o)
         {
             float2 suv = IN.uv_SplatMap;
             float2 duv = IN.worldPos.xz / max(_TileWorld, 1.0);
+            // Anti-repetition (D27.4): per-layer UV scale + rotation so the
+            // five tiling sets never line up, plus a cheap world-space
+            // brightness variation that breaks the 140u period.
 
             half4 splat = tex2D(_SplatMap, suv);
             half mossW = tex2D(_MossMap, suv).r;
 
-            half3 grass = tex2D(_GrassTex, duv).rgb;
-            half3 dirt  = tex2D(_DirtTex,  duv).rgb;
-            half3 rock  = tex2D(_RockTex,  duv).rgb;
-            half3 sand  = tex2D(_SandTex,  duv).rgb;
-            half3 moss  = tex2D(_MossTex,  duv).rgb;
+            half3 grass = tex2D(_GrassTex, rotUv(duv * 1.00, 0.0)).rgb;
+            half3 dirt  = tex2D(_DirtTex,  rotUv(duv * 0.83, 0.6)).rgb;
+            half3 rock  = tex2D(_RockTex,  rotUv(duv * 1.17, 2.1)).rgb;
+            half3 sand  = tex2D(_SandTex,  rotUv(duv * 0.91, 3.9)).rgb;
+            half3 moss  = tex2D(_MossTex,  rotUv(duv * 1.31, 5.2)).rgb;
+            half variation = 0.92 + 0.08 * sin(IN.worldPos.x * 0.013 + sin(IN.worldPos.z * 0.017) * 2.0)
+                           + 0.04 * sin(IN.worldPos.z * 0.031 + 1.3);
+            grass *= variation; dirt *= variation; rock *= variation; sand *= variation; moss *= variation;
 
             half total = splat.r + splat.g + splat.b + splat.a + mossW;
             half3 albedo = grass * splat.r + dirt * splat.g + rock * splat.b

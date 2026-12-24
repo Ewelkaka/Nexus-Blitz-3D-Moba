@@ -20,13 +20,32 @@ namespace AetherGame
         private string _entityId;
         private string _state = "";
         private bool _graphLive;
+        private readonly float[] _blendFromWeights = new float[6];
+        private readonly AnimationClipPlayable[] _clipPlayables = new AnimationClipPlayable[6];
+        private readonly float[] _loopDurations = new float[6];
+        private int _blendTarget = -1;
+        private float _blendElapsed;
+        private const float STATE_BLEND_SECONDS = 0.18f;
 
         /// <summary>Active animation state (drives tests and debug overlays).</summary>
         public string CurrentState => _state;
 
         public static GameObject TrySpawn(AetherNet.EntityDto e)
         {
-            var model = Resources.Load<GameObject>(MODEL_PATH);
+            return TrySpawn(e, null);
+        }
+
+        // D28.2: optional race variant; falls back to the base hero model
+        // when the variant prefab does not exist (pilot: only Valkyrie has
+        // any model at all, and only in human/base form today).
+        public static GameObject TrySpawn(AetherNet.EntityDto e, string raceId)
+        {
+            GameObject model = null;
+            foreach (var path in AppearanceResolver.ModelCandidates(e.heroId, raceId))
+            {
+                model = Resources.Load<GameObject>(path);
+                if (model != null) break;
+            }
             if (model == null) return null;
             var clips = Resources.LoadAll<AnimationClip>(CLIPS_PATH);
             if (clips == null || clips.Length == 0) return null;
@@ -84,6 +103,8 @@ namespace AetherGame
                 var p = AnimationClipPlayable.Create(_graph, kv.Value);
                 p.SetTime(0);
                 _mixer.ConnectInput(i, p, 0);
+                _clipPlayables[i] = p;
+                _loopDurations[i] = kv.Key == "Idle" || kv.Key == "Run" ? kv.Value.length : 0f;
                 _slots[kv.Key] = i;
                 i++;
             }
@@ -93,25 +114,56 @@ namespace AetherGame
             }
             _graph.Play();
             _graphLive = true;
-            SetState("Idle");
+            SetState("Idle", true);
             return true;
         }
 
-        private void SetState(string s)
+        private bool SetState(string s, bool immediate = false)
         {
             if (!_slots.TryGetValue(s, out var idx)) {
-                if (!_slots.TryGetValue("Idle", out idx)) return;
+                if (!_slots.TryGetValue("Idle", out idx)) return false;
                 s = "Idle";
             }
-            for (int k = 0; k < _mixer.GetInputCount(); k++) {
-                _mixer.SetInputWeight(k, k == idx ? 1f : 0f);
-            }
+            if (s == _state && !immediate) return true;
             _state = s;
+            _blendTarget = idx;
+            _blendElapsed = 0f;
+            for (int k = 0; k < _mixer.GetInputCount(); k++) {
+                _blendFromWeights[k] = _mixer.GetInputWeight(k);
+            }
+            if (immediate) {
+                for (int k = 0; k < _mixer.GetInputCount(); k++)
+                    _mixer.SetInputWeight(k, k == idx ? 1f : 0f);
+                _blendTarget = -1;
+            }
+            return true;
+        }
+
+        /// <summary>Changes only the rendered presentation pose; gameplay state remains owned by GameClient.</summary>
+        public bool SetPresentationState(string state) => _graphLive && SetState(state);
+
+        private void AdvanceBlend(float deltaTime)
+        {
+            for (int k = 0; k < _clipPlayables.Length; k++) {
+                if (_loopDurations[k] <= 0f || !_clipPlayables[k].IsValid()) continue;
+                double time = _clipPlayables[k].GetTime();
+                if (time >= _loopDurations[k])
+                    _clipPlayables[k].SetTime(time % _loopDurations[k]);
+            }
+            if (_blendTarget < 0 || !_graph.IsValid()) return;
+            _blendElapsed += deltaTime;
+            float t = Mathf.Clamp01(_blendElapsed / STATE_BLEND_SECONDS);
+            for (int k = 0; k < _mixer.GetInputCount(); k++) {
+                float start = _blendFromWeights[k];
+                _mixer.SetInputWeight(k, Mathf.Lerp(start, k == _blendTarget ? 1f : 0f, t));
+            }
+            if (t >= 1f) _blendTarget = -1;
         }
 
         private void Update()
         {
             if (!_graphLive) return;
+            AdvanceBlend(Time.deltaTime);
             var client = AetherNet.GameClient.Instance;
             if (client == null) return;
             if (!client.Entities.TryGetValue(_entityId, out var e) || e == null) return;

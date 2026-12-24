@@ -497,7 +497,7 @@ export function validateEnvironmentDir(dir) {
     add('splat weights sum to 1 (RGBA+moss)', maxDev <= 0.03, true, `max |sum-1|=${maxDev.toFixed(4)}`);
   } catch (e) { add('splat decodes', false, true, e.message); }
 
-  // Layer textures (D27.2): five tileable albedos matching splat layers.
+  // Layer + model material textures (D27.2/D27.4).
   try {
     const layers = manifest.layerTextures || [];
     add('layer textures count', layers.length === 5, true, `count=${layers.length}`);
@@ -512,6 +512,18 @@ export function validateEnvironmentDir(dir) {
         `${img.width}x${img.height} range=${mn}..${mx}`);
     }
   } catch (e) { add('layer textures decode', false, true, e.message); }
+
+  // Model material texture sets (D27.4): 4 families x albedo/normal/rough.
+  try {
+    const mats = manifest.materialTextures || [];
+    add('material textures families', mats.length === 4, true, `count=${mats.length}`);
+    for (const mt of mats) {
+      for (const kind of ['albedo', 'normal', 'rough']) {
+        const img = decodePng8(readFileSync(join(dir, mt[kind])));
+        add(`material texture ${mt.family}-${kind}`, img.width === 256 && img.height === 256, true, `${img.width}x${img.height}`);
+      }
+    }
+  } catch (e) { add('material textures decode', false, true, e.message); }
 
   // Scatter.
   try {
@@ -573,6 +585,57 @@ export function validateEnvironmentDir(dir) {
   return done();
 }
 
+// ---------------------------------------------------------------- D28.2 appearances validation
+export const VALID_RACES = ['human', 'elf', 'dwarf', 'orc', 'astral'];
+export const VALID_HERO_IDS = ['valkyrie', 'ignis', 'shadow', 'titan', 'hawk'];
+
+export function validateAppearances(filePath) {
+  const checks = [];
+  const add = (name, ok, fail, detail) => checks.push({ name, status: ok ? 'PASS' : fail ? 'FAIL' : 'WARNING', detail });
+  let manifest;
+  try { manifest = JSON.parse(readFileSync(filePath, 'utf8')); }
+  catch (e) { add('appearances manifest parses', false, true, e.message); return done(); }
+  add('appearances format', manifest.format === 'aether-appearances', true, `format=${manifest.format}`);
+  add('appearances schemaVersion', manifest.schemaVersion === 1, true, `schemaVersion=${manifest.schemaVersion}`);
+  const races = manifest.races || [];
+  add('races list complete', VALID_RACES.every((r) => races.includes(r)), true, races.join(','));
+  const seen = new Set();
+  let dup = 0; let badRace = 0; let badHero = 0; let validatedCount = 0; let plannedCount = 0;
+  for (const a of manifest.appearances || []) {
+    if (seen.has(a.appearanceId)) dup++;
+    seen.add(a.appearanceId);
+    if (!VALID_RACES.includes(a.raceId)) badRace++;
+    if (!VALID_HERO_IDS.includes(a.heroId)) badHero++;
+    if (a.status === 'validated') validatedCount++;
+    if (a.status === 'planned') plannedCount++;
+    if (a.status === 'validated') {
+      const glbPath = join(ROOT, 'public', a.glb || '');
+      if (!a.glb || !existsSync(glbPath)) { add(`${a.appearanceId} GLB exists`, false, true, a.glb || 'null'); continue; }
+      const buf = readFileSync(glbPath);
+      const sum = 'sha256:' + createHash('sha256').update(buf).digest('hex');
+      add(`${a.appearanceId} checksum matches`, a.checksum === sum, true, String(a.checksum).slice(0, 23));
+      try {
+        const json = readGlbJson(buf);
+        const joints = new Set();
+        for (const s of json.skins || []) for (const ji of s.joints || []) joints.add(json.nodes[ji]?.name);
+        const missing = REQUIRED_MOUNT_BONES.filter((b) => !joints.has(b));
+        const clips = (json.animations || []).map((x) => x.name);
+        add(`${a.appearanceId} mount bones`, missing.length === 0, true, missing.join(',') || `${joints.size} joints`);
+        add(`${a.appearanceId} combat clips`, MIN_COMBAT_CLIPS.every((c) => clips.some((n) => n.toLowerCase().includes(c))), true, clips.join(','));
+        add(`${a.appearanceId} textures count`, (json.textures || []).length >= (a.requiredTextures || 0), true, `textures=${(json.textures || []).length} required=${a.requiredTextures || 0}`);
+      } catch (e) { add(`${a.appearanceId} GLB parses`, false, true, e.message); }
+    }
+  }
+  add('appearance ids unique', dup === 0, true, `${seen.size} unique`);
+  add('race ids valid', badRace === 0, true, `invalid=${badRace}`);
+  add('hero ids valid', badHero === 0, true, `invalid=${badHero}`);
+  add('at least one validated appearance', validatedCount > 0, false, `validated=${validatedCount} planned=${plannedCount}`);
+  function done() {
+    const status = checks.some((c) => c.status === 'FAIL') ? 'FAIL' : checks.some((c) => c.status === 'WARNING') ? 'WARNING' : 'PASS';
+    return { status, checks };
+  }
+  return done();
+}
 // CLI
 const invoked = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 if (invoked) {
@@ -581,6 +644,13 @@ if (invoked) {
     const a = args.find((x) => x.startsWith(`--${name}=`));
     return a ? a.slice(name.length + 3) : undefined;
   };
+  const appFile = get('appearances');
+  if (appFile) {
+    if (!existsSync(appFile)) { console.error('Appearances manifest not found: ' + appFile); process.exit(2); }
+    const res = validateAppearances(appFile);
+    console.log(JSON.stringify(res, null, 2));
+    process.exit(res.status === 'FAIL' ? 1 : 0);
+  }
   const envDir = get('environment-dir');
   if (envDir) {
     if (!existsSync(envDir)) { console.error(`Environment dir not found: ${envDir}`); process.exit(2); }
